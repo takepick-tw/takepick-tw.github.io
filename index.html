@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<title>TakePick</title>
+<meta name="theme-color" content="#1f3fbf">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TakePick">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>
+/* ▼ 설치 가이드 3·4단계에서 두 값을 채워 넣으세요 ▼ */
+window.TAKEPICK = {
+  API_URL: 'https://script.google.com/macros/s/AKfycbxzb8uPM0ZOInlEGSBoAuKy2FrPy8bRh29FqrxFb_d-ejxEjvcOdp71800iFH-YKjWjQw/exec',            // 구글 Apps Script 웹앱 주소 (…/exec)
+  ONESIGNAL_APP_ID: '2ffbc03b-4cef-4be0-800b-866163cc3b61'    // OneSignal 앱 ID
+};
+</script>
+<style>
+
+:root{--bg:#f4f6ff;--band:#1f3fbf;--card:#fff;--ink:#121a3a;--soft:#5b6385;--line:#dfe3f3;--o:#2f7cf6;--x:#ef4b4b;--acc:#ffcf33;--tint:#eef1ff}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1130;--band:#16245e;--card:#141c45;--ink:#eef1ff;--soft:#a7b0d8;--line:#26306a;--tint:#1e2860}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.15;margin:0}
+button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,16px)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.top{background:var(--band);color:#fff;padding:20px 0 88px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.top h1{font-size:clamp(26px,6vw,38px)}
+.who{font-size:14px;opacity:.85;margin-top:4px}
+.pill{background:rgba(255,255,255,.14);border-radius:999px;padding:6px 14px;font-weight:700;font-size:15px;white-space:nowrap}
+.pill b{color:var(--acc)}
+.lnk{background:none;border:0;color:inherit;text-decoration:underline;font-size:14px;min-height:44px;padding:0 4px}
+
+.card{background:var(--card);border-radius:24px;margin-top:-68px;padding:clamp(20px,4vw,32px);box-shadow:0 18px 40px rgba(15,30,100,.18);border:1px solid var(--line)}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .35s}
+.meta{display:flex;justify-content:space-between;gap:10px;color:var(--soft);font-size:14px;margin:10px 0 14px;flex-wrap:wrap}
+.unit{background:var(--tint);color:var(--o);border-radius:8px;padding:2px 10px;font-weight:700;font-size:14px}
+.q{font-size:clamp(20px,4.2vw,26px);font-weight:700;line-height:1.45;margin:14px 0 6px;word-break:keep-all}
+.hint{color:var(--soft);font-size:14px;margin:0 0 16px}
+.ansrow{display:flex;gap:10px}
+.ansrow input{flex:1;min-height:58px;border:3px solid var(--line);border-radius:16px;padding:0 16px;font-size:20px;background:var(--card);color:var(--ink)}
+.ansrow input:focus{border-color:var(--o);outline:none}
+.ansrow button{min-width:92px;border:0;border-radius:16px;background:var(--o);color:#fff;font-weight:900;font-size:18px;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+.ansrow button:disabled{opacity:.5}
+.fb{margin-top:18px;border-radius:16px;padding:16px 18px;animation:up .25s ease-out}
+.fb.ok{background:var(--tint);border:2px solid var(--o)}.fb.no{background:rgba(239,75,75,.1);border:2px solid var(--x)}
+.fb h2{font-size:22px;margin-bottom:6px}.fb.ok h2{color:var(--o)}.fb.no h2{color:var(--x)}
+.fb p{margin:0 0 12px;word-break:keep-all}.fb .mine{color:var(--soft);font-size:14px}
+.xp{display:inline-block;background:var(--acc);color:#1a1a1a;font-weight:900;border-radius:8px;padding:0 8px;margin-left:6px;font-size:15px;font-family:"Noto Sans KR",sans-serif}
+.btn{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--ink);color:var(--card);font-weight:900;font-size:17px}
+.btn.blue{background:var(--o);color:#fff}
+.msg{color:var(--soft);text-align:center;padding:30px 0}
+.err{color:var(--x);font-weight:700;margin-top:10px;min-height:1.6em}
+@keyframes up{from{opacity:0;transform:translateY(8px)}}
+
+.today h2{font-size:26px}
+.cl{display:grid;gap:10px;margin:16px 0}
+.cr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;border:2px solid var(--line);border-radius:16px;padding:14px 16px;background:transparent;color:var(--ink);text-align:left;width:100%}
+.cr:not(:disabled):hover{border-color:var(--o)}
+.cr b{font-size:18px}.cr small{color:var(--soft);white-space:nowrap}
+.cr .bar{grid-column:1/-1;height:8px}.cr .bar i{background:var(--o)}
+.zs{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;background:var(--tint);border-radius:14px;padding:12px 16px;margin-bottom:14px}
+.zs b{font-size:18px;color:var(--o)}.zs span{color:var(--soft);font-size:14px}.zs p{flex-basis:100%;margin:2px 0 0;font-size:15px;word-break:keep-all}
+select{font:inherit;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);color:var(--ink)}
+.cr.fin{background:var(--tint);border-color:transparent}.cr.fin .bar i{background:var(--acc)}
+.go{font-weight:900;color:var(--o);white-space:nowrap}
+.wbtn{width:100%;min-height:52px;border-radius:14px;border:2px solid var(--x);background:transparent;color:var(--x);font-weight:900;font-size:16px}
+.wbtn:disabled{border-color:var(--line);color:var(--soft)}
+.score{font-size:clamp(52px,13vw,84px);color:var(--o)}
+.wl{list-style:none;padding:0;margin:0}.wl li{border-top:1px solid var(--line);padding:12px 0;word-break:keep-all}
+.wl b{color:var(--x)}.wl span{display:block;color:var(--soft);font-size:15px}
+
+label{display:block;font-weight:700;margin:14px 0 6px}
+.f{width:100%;min-height:52px;border:2px solid var(--line);border-radius:12px;padding:0 14px;font-size:18px;background:var(--card);color:var(--ink)}
+.chk{display:flex;align-items:center;gap:8px;font-weight:500;margin:14px 0}.chk input{width:22px;height:22px}
+
+.sec{margin:30px auto 0}.sec h2{font-size:23px;margin-bottom:12px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 4px;text-align:center;font-size:13px;color:var(--soft)}
+.day i{display:block;width:28px;height:28px;margin:6px auto 0;border-radius:50%;background:var(--line)}
+.day.on i{background:var(--acc)}.day.td{border-color:var(--o);color:var(--ink);font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.num{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.num b{display:block;font-size:24px;font-family:"Black Han Sans",sans-serif;font-weight:400}.num span{font-size:13px;color:var(--soft)}
+.prog{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 16px}
+.pr{padding:10px 0;border-top:1px solid var(--line)}.pr:first-child{border-top:0}
+.pr .row{font-size:15px}.pr small{color:var(--soft);white-space:nowrap}
+.pr .bar{height:10px;margin-top:6px}.pr .bar i{background:var(--o)}
+.note{color:var(--soft);font-size:14px;margin-top:10px}
+.tbl{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--soft);font-weight:700;font-size:13px}td.n,th.n{text-align:right}
+tr.warn td{background:rgba(239,75,75,.08)}
+footer{color:var(--soft);font-size:13px;padding:30px 0 50px}
+
+body{padding-top:env(safe-area-inset-top)}
+.codes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.codes button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;min-height:64px;padding:8px 10px;text-align:left;font-weight:700;font-size:15px;line-height:1.3}
+.codes button b{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:22px;color:var(--o)}
+.codes button[aria-pressed=true]{border-color:var(--o);background:var(--tint);box-shadow:inset 0 0 0 1px var(--o)}
+.cc{display:inline-block;background:var(--band);color:#fff;border-radius:6px;padding:0 6px;font-size:13px;margin-right:6px;font-family:"Noto Sans KR";font-weight:900;vertical-align:2px}
+.setup{border:2px dashed var(--line);border-radius:16px;padding:14px 16px;margin-top:14px}
+.setup h3{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:19px;margin:0 0 6px}
+.setup ol{margin:6px 0 0;padding-left:20px;font-size:15px}.setup li{margin:3px 0}
+.setup .btn{margin-top:10px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="row">
+      <div><h1>TakePick</h1><div class="who" id="who">재원생 전용</div></div>
+      <div class="row" id="pills"></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card" id="card" aria-live="polite"><p class="msg">불러오는 중…</p></section>
+</main>
+
+<section class="wrap sec hide" id="mine">
+  <h2>나의 진행 상황</h2>
+  <div class="nums" id="nums"></div>
+  <div class="week" id="week"></div>
+  <p class="note">그날 배정된 문항을 모두 풀면 칸이 노랗게 채워지고 연속 학습일이 늘어요.</p>
+  <h2 style="margin-top:24px">단원별 진척도</h2>
+  <div class="prog" id="units"></div>
+  <p class="note">막대: 그 단원 문항 중 마지막으로 풀었을 때 맞힌 문항의 비율</p>
+</section>
+<footer class="wrap" id="foot"></footer>
+
+<script>
+{
+const CFG = window.TAKEPICK || {};
+const COURSES = [['01', '통합과학'], ['02', '화학'], ['03', '화학 반응의 세계'], ['04', '물질과 에너지']];
+const CODE = {}; COURSES.forEach(c => { CODE[c[1]] = c[0]; });
+const $ = id => document.getElementById(id);
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+/* 서버 호출: 구글 웹앱 안에서는 google.script.run, 설치형 앱에서는 API 주소로 */
+function call(fn, ...a) {
+  if (window.google && google.script && google.script.run) {
+    return new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => no(e && e.message ? e : new Error(String(e))))[fn](...a));
+  }
+  if (!CFG.API_URL) return Promise.reject(new Error('앱 설정(API 주소)이 비어 있어요. 선생님께 알려 주세요.'));
+  return fetch(CFG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: a }) })
+    .then(r => r.json(), () => { throw new Error('인터넷 연결을 확인해 주세요.'); })
+    .then(j => { if (!j.ok) throw new Error(j.error || '잠시 후 다시 해 주세요.'); return j.data; });
+}
+const AUTH = /등록된 학생이 아니|이용할 수 없는/;
+let sid = store.get('tp.sid'), info = null, run = null, pick = store.get('tp.code') || '';
+
+/* ---------- 알림 (OneSignal) ---------- */
+const PUSH = !!CFG.ONESIGNAL_APP_ID;
+let OS = null;
+if (PUSH) {
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  const sc = document.createElement('script');
+  sc.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; sc.defer = true;
+  document.head.appendChild(sc);
+  OneSignalDeferred.push(async function (O) {
+    try { await O.init({ appId: CFG.ONESIGNAL_APP_ID }); OS = O; if (sid) await O.login(sid); } catch (e) {}
+    if (info) home();
+  });
+}
+const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+function setupCard() {
+  if (!PUSH) return '';
+  if (!standalone()) {
+    return `<div class="setup"><h3>📲 TakePick을 앱으로 설치하세요</h3>
+      ${isIOS ? '<ol><li>Safari 아래쪽 <b>공유 버튼(□↑)</b>을 눌러요</li><li><b>홈 화면에 추가</b>를 눌러요</li><li>홈 화면의 <b>TakePick</b> 아이콘으로 다시 열어요</li></ol>'
+              : '<ol><li>Chrome 오른쪽 위 <b>⋮ 메뉴</b>를 눌러요</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러요</li><li>홈 화면의 <b>TakePick</b> 아이콘으로 열어요</li></ol>'}
+      <p class="note" style="margin:6px 0 0">설치한 앱에서 알림을 켜면 밤 10:30에 아직 안 푼 날만 알려 줘요.</p></div>`;
+  }
+  if (!OS) return '';
+  let perm = false;
+  try { perm = OS.Notifications.permission; } catch (e) {}
+  if (perm) return '';
+  return `<div class="setup"><h3>🔔 알림 켜기</h3><p class="note" style="margin:0">밤 10:30까지 오늘 문항을 다 풀지 않았을 때만 알려 줘요.</p><button class="btn blue" id="pushbtn">알림 받기</button></div>`;
+}
+async function askPush() {
+  try { await OS.Notifications.requestPermission(); if (sid) await OS.login(sid); } catch (e) {}
+  home();
+}
+
+/* ---------- 로그인: 과목 코드 + 이름 ---------- */
+function loginView(err) {
+  run = null; info = null;
+  $('who').textContent = '재원생 전용';
+  $('pills').innerHTML = '';
+  $('mine').classList.add('hide');
+  $('card').innerHTML = `<h2 style="font-size:26px">로그인</h2>
+    <p class="note" style="margin-top:6px">듣는 과목을 고르고 이름을 입력하세요. 한 번 로그인하면 계속 유지돼요.</p>
+    <form id="lf">
+      <label>과목</label>
+      <div class="codes" role="group" aria-label="과목 고르기">${COURSES.map(c => `<button type="button" data-c="${c[0]}" aria-pressed="${pick === c[0]}"><b>${c[0]}</b>${c[1]}</button>`).join('')}</div>
+      <label for="lname">이름</label><input class="f" type="text" id="lname" autocomplete="name" required placeholder="예: 이택원">
+      <div style="height:14px"></div>
+      <button class="btn blue" id="lbtn">시작하기</button>
+      <p class="err" id="lerr">${esc(err || '')}</p>
+    </form>`;
+  $('card').querySelectorAll('.codes button').forEach(b => b.onclick = () => { pick = b.dataset.c; $('card').querySelectorAll('.codes button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  $('lf').onsubmit = async e => {
+    e.preventDefault();
+    if (!pick) { $('lerr').textContent = '과목을 먼저 골라 주세요.'; return; }
+    $('lbtn').disabled = true; $('lbtn').textContent = '확인 중…';
+    try {
+      const r = await call('apiLogin', pick, $('lname').value);
+      sid = r.sid; info = r.home;
+      store.set('tp.sid', sid); store.set('tp.code', pick);
+      if (OS) { try { await OS.login(sid); } catch (er) {} }
+      home();
+    } catch (er) { $('lerr').textContent = er.message; $('lbtn').disabled = false; $('lbtn').textContent = '시작하기'; }
+  };
+  foot();
+}
+function logout() { store.del('tp.sid'); sid = null; if (OS) { try { OS.logout(); } catch (e) {} } loginView(); }
+
+/* ---------- 홈 ---------- */
+function head() {
+  const s = info.stats, z = info.season;
+  $('who').textContent = [info.me.name, info.me.cls].filter(Boolean).join(' · ');
+  $('pills').innerHTML = `<span class="pill">🔥 연속 <b>${s.streak}</b>일</span><span class="pill">⭐ <b>${z && !z.rest ? s.seasonXp : s.xp}</b> XP${z && !z.rest ? ' (시즌)' : ''}</span>`;
+}
+
+function home() {
+  run = null;
+  head(); mine(); foot();
+  const p = info.plan, all = p.reduce((a, x) => a + x.total, 0), dn = p.reduce((a, x) => a + x.done, 0);
+  const d = new Date(), z = info.season;
+  const banner = z ? (z.rest ? `<div class="zs"><b>${esc(z.name)}</b><p>${esc(z.msg)}</p></div>`
+    : `<div class="zs"><b>${esc(z.name)}</b><span>${z.day}일째 · ${z.dday > 0 ? '종료까지 D-' + z.dday : '오늘 마지막 날'} · 이번 시즌 완료 ${info.stats.seasonDays}일</span>${z.msg ? `<p>${esc(z.msg)}</p>` : ''}</div>`) : '';
+  $('card').innerHTML = banner + `<div class="today"><div class="meta" style="margin-top:0"><span>${d.getMonth() + 1}월 ${d.getDate()}일 오늘의 문항</span><span>${dn} / ${all}</span></div>
+    <div class="bar"><i style="width:${all ? dn / all * 100 : 0}%"></i></div>
+    <h2 style="margin-top:16px">${!p.length ? '오늘은 배정된 문항이 없어요' : all && dn >= all ? '오늘 문항을 모두 풀었어요! 🎉' : '과목을 골라 풀어 보세요'}</h2>
+    <div class="cl">${p.map((x, i) => {
+      const fin = x.total > 0 && x.done >= x.total;
+      return `<button class="cr${fin ? ' fin' : ''}" data-i="${i}" ${fin || !x.total ? 'disabled' : ''}>
+        <b><span class="cc">${esc(x.code)}</span>${esc(x.c)}</b><span class="go">${!x.total ? (x.units ? '문항 준비 중' : '진도가 열리면 시작') : fin ? `완료 · ${x.ok}개 정답` : x.done ? '이어서 풀기 →' : '풀기 →'}</span>
+        <small>${x.done} / ${x.total}문항</small><span></span>
+        <div class="bar"><i style="width:${x.total ? x.done / x.total * 100 : 0}%"></i></div></button>`;
+    }).join('')}</div>
+    <button class="wbtn" id="wb" ${info.stats.wrong ? '' : 'disabled'}>오답 연습 · ${info.stats.wrong}문항</button>${setupCard()}</div>`;
+  $('card').querySelectorAll('.cr').forEach(b => b.onclick = () => startDaily(p[b.dataset.i].c));
+  $('wb').onclick = startWrong;
+  if ($('pushbtn')) $('pushbtn').onclick = askPush;
+}
+
+function mine() {
+  const s = info.stats;
+  $('mine').classList.remove('hide');
+  $('nums').innerHTML = `<div class="num"><b>${s.solved}</b><span>푼 문항</span></div><div class="num"><b>${s.acc}%</b><span>정답률</span></div><div class="num"><b>${s.wrong}</b><span>오답 노트</span></div>`;
+  const w = '일월화수목금토';
+  $('week').innerHTML = s.week.map((d, i) => `<div class="day${d.on ? ' on' : ''}${i === 6 ? ' td' : ''}">${i === 6 ? '오늘' : w[new Date(d.d + 'T00:00:00').getDay()]}<i${d.rest && !d.on ? ' style="background:transparent;border:2px dashed var(--line)"' : ''}></i></div>`).join('');
+  $('units').innerHTML = s.units.map(u => `<div class="pr"><div class="row"><span>${esc(u.u)} <small>· ${esc(u.c)}</small></span><small>${u.ok} / ${u.total}</small></div><div class="bar"><i style="width:${u.total ? u.ok / u.total * 100 : 0}%"></i></div></div>`).join('') || '<p class="msg">문항이 없어요.</p>';
+}
+
+async function reload() {
+  try { info = await call('apiHome', sid); } catch (e) { return fail(e); }
+  home();
+}
+
+/* ---------- 풀기 ---------- */
+async function startDaily(c) {
+  $('card').innerHTML = '<p class="msg">문항을 불러오는 중…</p>';
+  try {
+    const list = await call('apiDaily', sid, c);
+    if (!list.length) return reload();
+    const pl = info.plan.find(x => x.c === c);
+    run = { mode: '오늘', title: c, list, i: 0, res: [], fb: null, offset: pl ? pl.done : 0, total: pl ? pl.total : list.length };
+    render();
+  } catch (e) { fail(e); }
+}
+
+async function startWrong() {
+  $('card').innerHTML = '<p class="msg">오답을 불러오는 중…</p>';
+  try {
+    const list = await call('apiWrong', sid);
+    if (!list.length) return reload();
+    run = { mode: '오답', title: '오답 연습', list, i: 0, res: [], fb: null, offset: 0, total: list.length };
+    render();
+  } catch (e) { fail(e); }
+}
+
+function render() {
+  const q = run.list[run.i], f = run.fb, pos = run.offset + run.i;
+  let fb = '';
+  if (f) {
+    fb = f.dup
+      ? `<div class="fb no"><h2>이미 오늘 푼 문항이에요</h2><p>정답: <b>${esc(f.a)}</b></p><button class="btn" id="nx">다음</button></div>`
+      : `<div class="fb ${f.ok ? 'ok' : 'no'}"><h2>${f.ok ? '정답이에요!<span class="xp">+10 XP</span>' : '아쉬워요'}</h2>
+        <p class="mine">내 답: ${esc(f.mine)}</p><p>정답: <b>${esc(f.a)}</b></p>${f.e ? `<p>${esc(f.e)}</p>` : ''}
+        <button class="btn" id="nx">${run.i + 1 < run.list.length ? '다음 문제' : '결과 보기'}</button>
+        <div id="rp" style="margin-top:8px">${f.reported ? '<p class="note">신고가 접수됐어요. 고마워요!</p>' : '<button class="lnk" id="rpb" style="color:var(--soft)">문제나 정답에 오류가 있나요?</button>'}</div></div>`;
+  }
+  $('card').innerHTML = `<div class="bar"><i style="width:${(pos + (f ? 1 : 0)) / run.total * 100}%"></i></div>
+    <div class="meta"><span>${esc(run.title)}${run.mode === '오늘' ? ' · 오늘의 문항' : ''}</span><span>${pos + 1} / ${run.total}</span></div>
+    <span class="unit">${esc(CODE[q.c] || '')} ${esc(q.c)} · ${esc(q.u)}</span>
+    <p class="q">${esc(q.s)}</p>
+    <p class="hint">${q.h ? '답 형식: ' + esc(q.h) : '&nbsp;'}</p>
+    <form class="ansrow" id="af"><input id="ai" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="답 입력" placeholder="답을 입력하세요" ${f ? 'disabled' : ''} value="${f ? esc(f.mine) : ''}"><button id="ab" ${f ? 'disabled' : ''}>제출</button></form>
+    ${fb}
+    <p class="note" style="text-align:center">띄어쓰기와 대소문자는 채점에 영향이 없어요. <button class="lnk" id="hm">그만 풀고 홈으로</button></p>`;
+  $('hm').onclick = reload;
+  if (!f) { const inp = $('ai'); setTimeout(() => inp.focus(), 50); $('af').onsubmit = e => { e.preventDefault(); submit(); }; }
+  else {
+    $('nx').onclick = next;
+    if ($('rpb')) $('rpb').onclick = () => {
+      $('rp').innerHTML = `<form id="rf"><label for="rt" style="margin-top:6px">어떤 점이 이상한가요?</label><input class="f" id="rt" maxlength="300" placeholder="예: 정답이 하나 더 있어요 / 문제에 오타가 있어요"><div style="height:8px"></div><button class="btn" style="background:var(--soft)">선생님께 보내기</button><p class="err" id="re"></p></form>`;
+      $('rt').focus();
+      $('rf').onsubmit = async e => {
+        e.preventDefault();
+        try { await call('apiReport', sid, q.id, $('rt').value); run.fb.reported = true; render(); }
+        catch (er) { $('re').textContent = er.message; }
+      };
+    };
+  }
+}
+
+async function submit() {
+  const v = $('ai').value.trim();
+  if (!v) { $('ai').focus(); return; }
+  const q = run.list[run.i];
+  $('ab').disabled = true; $('ab').textContent = '채점…'; $('ai').disabled = true;
+  try {
+    const r = await call('apiAnswer', sid, q.id, v, run.mode);
+    run.fb = Object.assign({ mine: v }, r);
+    if (!r.dup) run.res.push({ q, ok: r.ok, a: r.a, e: r.e, mine: v });
+    render();
+    $('nx').focus();
+  } catch (e) {
+    $('ab').disabled = false; $('ab').textContent = '제출'; $('ai').disabled = false;
+    if (AUTH.test(e.message)) return fail(e);
+    const p = document.createElement('p'); p.className = 'err'; p.textContent = e.message + ' 다시 제출해 주세요.'; $('af').after(p);
+  }
+}
+
+function next() {
+  if (run.i + 1 < run.list.length) { run.i++; run.fb = null; render(); }
+  else finish();
+}
+
+function finish() {
+  const ok = run.res.filter(r => r.ok).length, n = run.res.length, wr = run.res.filter(r => !r.ok);
+  $('card').innerHTML = `<div class="meta" style="margin-top:0"><span>${esc(run.title)} 완료</span><span>+${ok * 10} XP</span></div>
+    <div class="big score">${ok} / ${n}</div>
+    <p>${ok === n ? '완벽해요!' : ok >= n * 0.7 ? '잘했어요. 틀린 문제는 오답 연습에서 다시 만나요.' : '해설을 읽고 오답 연습으로 다시 풀어 봐요.'}</p>
+    <button class="btn blue" id="bk">오늘의 문항으로 돌아가기</button>
+    ${wr.length ? '<h2 style="font-size:20px;margin-top:22px">이번에 틀린 문제</h2><ul class="wl">' + wr.map(r => `<li>${esc(r.q.s)}<span>내 답: ${esc(r.mine)} · 정답: <b>${esc(r.a)}</b></span><span>${esc(r.e)}</span></li>`).join('') + '</ul>' : ''}`;
+  $('bk').onclick = reload;
+  run = null;
+}
+
+function fail(e) {
+  if (AUTH.test(e.message)) { store.del('tp.sid'); sid = null; return loginView(e.message); }
+  $('card').innerHTML = `<p class="err">${esc(e.message)}</p><button class="btn" id="rt">다시 시도</button>`;
+  $('rt').onclick = reload;
+}
+
+function foot() {
+  $('foot').innerHTML = sid ? '<button class="lnk" id="lo">로그아웃</button>' : '';
+  if ($('lo')) $('lo').onclick = logout;
+}
+
+/* ---------- 시작 ---------- */
+(async () => {
+  foot();
+  if (!sid) return loginView();
+  try { info = await call('apiHome', sid); home(); }
+  catch (e) { if (AUTH.test(e.message)) { store.del('tp.sid'); sid = null; loginView(e.message); } else fail(e); }
+})();
+}
+</script>
+</body>
+</html>
