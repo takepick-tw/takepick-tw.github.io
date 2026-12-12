@@ -75,6 +75,10 @@ select{font:inherit;min-height:44px;border:2px solid var(--line);border-radius:1
 .go{font-weight:900;color:var(--o);white-space:nowrap}
 .wbtn{width:100%;min-height:52px;border-radius:14px;border:2px solid var(--x);background:transparent;color:var(--x);font-weight:900;font-size:16px}
 .wbtn:disabled{border-color:var(--line);color:var(--soft)}
+.fbtn{width:100%;min-height:52px;margin-top:10px;border-radius:14px;border:0;background:#121a3a;color:#fff;font-weight:900;font-size:16px}
+.fbtn small{display:block;font-weight:500;font-size:12px;opacity:.75}
+.fpick button.on{background:#121a3a;color:#fff}
+.fpick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.fpick button{flex:1 1 40%;min-height:44px;border-radius:12px;border:2px solid #121a3a;background:transparent;font-weight:700;color:inherit}
 .score{font-size:clamp(52px,13vw,84px);color:var(--o)}
 .wl{list-style:none;padding:0;margin:0}.wl li{border-top:1px solid var(--line);padding:12px 0;word-break:keep-all}
 .wl b{color:var(--x)}.wl span{display:block;color:var(--soft);font-size:15px}
@@ -146,6 +150,7 @@ body{padding-top:env(safe-area-inset-top)}
 const CFG = window.TAKEPICK || {};
 const COURSES = [['01', '통합과학'], ['02', '화학'], ['03', '화학 반응의 세계'], ['04', '물질과 에너지']];
 const CODE = {}; COURSES.forEach(c => { CODE[c[1]] = c[0]; });
+const CODE_NAME = {}; COURSES.forEach(c => { CODE_NAME[c[0]] = c[1]; });
 const $ = id => document.getElementById(id);
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
 const store = {
@@ -164,6 +169,36 @@ function call(fn, ...a) {
     .then(j => { if (!j.ok) throw new Error(j.error || '잠시 후 다시 해 주세요.'); return j.data; });
 }
 const AUTH = /등록된 학생이 아니|이용할 수 없는/;
+
+/* ---------- 바로 채점: 서버를 기다리지 않고 휴대폰에서 채점, 기록은 뒤에서 전송 ---------- */
+const norm = s => String(s == null ? '' : s).normalize('NFKC').replace(/[−‒–—﹣－]/g, '-').toLowerCase().replace(/[\s·・'"“”‘’`]/g, '').replace(/[.。]$/, '');
+async function keyOf(id, a) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id + '|' + norm(a)));
+  return Array.from(new Uint8Array(b)).map(x => ('0' + x.toString(16)).slice(-2)).join('').slice(0, 24);
+}
+function unveil(x) {
+  try { const bin = atob(x.split('').reverse().join('')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)))); }
+  catch (e) { return null; }
+}
+let flushing = null;
+function queue() { return store.get('tp.pq') || []; }
+function enqueue(item) { const q = queue(); q.push(item); store.set('tp.pq', q); flush(); }
+function flush() {
+  if (flushing) return flushing;
+  flushing = (async () => {
+    let q = queue();
+    while (q.length) {
+      const it = q[0];
+      try { await call('apiAnswer', it.sid, it.id, it.v, it.mode); }
+      catch (e) {
+        if (AUTH.test(e.message) || /찾을 수 없/.test(e.message)) { /* 계정 문제·삭제된 문항은 버림 */ }
+        else break;   /* 인터넷 문제: 다음에 다시 보냄 */
+      }
+      q = queue(); q.shift(); store.set('tp.pq', q);
+    }
+  })().finally(() => { flushing = null; });
+  return flushing;
+}
 let sid = store.get('tp.sid'), info = null, run = null, pick = store.get('tp.code') || '';
 
 /* ---------- 알림 (OneSignal) ---------- */
@@ -257,9 +292,19 @@ function home() {
         <small>${x.done} / ${x.total}문항</small><span></span>
         <div class="bar"><i style="width:${x.total ? x.done / x.total * 100 : 0}%"></i></div></button>`;
     }).join('')}</div>
-    <button class="wbtn" id="wb" ${info.stats.wrong ? '' : 'disabled'}>오답 연습 · ${info.stats.wrong}문항</button>${setupCard()}</div>`;
+    <button class="wbtn" id="wb" ${info.stats.wrong ? '' : 'disabled'}>오답 연습 · ${info.stats.wrong}문항</button>
+    <button class="fbtn" id="fb">무한 연습<small>원하는 만큼 계속 풀기 · XP 없음</small></button><div id="fp"></div>${setupCard()}</div>`;
   $('card').querySelectorAll('.cr').forEach(b => b.onclick = () => startDaily(p[b.dataset.i].c));
   $('wb').onclick = startWrong;
+  $('fb').onclick = () => {
+    const cs = info.me.codes.map(c => CODE_NAME[c]).filter(Boolean);
+    let pickC = cs.length < 2 ? (cs[0] || '') : '';
+    const chips = cs.length < 2 ? '' : '<p class="note" style="margin:12px 0 0">과목</p><div class="fpick" id="fc">' + ['', ...cs].map(c => `<button data-c="${esc(c)}" class="${c === '' ? 'on' : ''}">${c ? esc(c) : '전체 섞기'}</button>`).join('') + '</div>';
+    $('fp').innerHTML = chips + '<p class="note" style="margin:12px 0 0">난이도</p><div class="fpick" id="fl">'
+      + [['하', '기본 개념'], ['중', '실전 문제'], ['상', '모의고사 고난도']].map(l => `<button data-l="${l[0]}"><b>${l[0]}</b> · ${l[1]}</button>`).join('') + '</div>';
+    if ($('fc')) $('fc').querySelectorAll('button').forEach(b => b.onclick = () => { pickC = b.dataset.c; $('fc').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+    $('fl').querySelectorAll('button').forEach(b => b.onclick = () => startFree(pickC, b.dataset.l));
+  };
   if ($('pushbtn')) $('pushbtn').onclick = askPush;
 }
 
@@ -273,6 +318,7 @@ function mine() {
 }
 
 async function reload() {
+  if (queue().length) { $('card').innerHTML = '<p class="note" style="text-align:center">기록을 저장하는 중…</p>'; await flush(); }
   try { info = await call('apiHome', sid); } catch (e) { return fail(e); }
   home();
 }
@@ -286,6 +332,23 @@ async function startDaily(c) {
     const pl = info.plan.find(x => x.c === c);
     run = { mode: '오늘', title: c, list, i: 0, res: [], fb: null, offset: pl ? pl.done : 0, total: pl ? pl.total : list.length };
     render();
+  } catch (e) { fail(e); }
+}
+
+/* ---------- 무한 연습: 기록·XP 없이 계속 풀기 ---------- */
+async function startFree(course, level) {
+  $('card').innerHTML = '<p class="msg">문항을 섞는 중…</p>';
+  try {
+    const list = await call('apiFree', sid, course, level);
+    if (!list.length) { $('card').innerHTML = `<p class="msg">지금까지 배운 단원에는 난이도 ${esc(level)} 문항이 아직 없어요. 다른 난이도를 골라 보세요.</p><button class="btn" id="bk">홈으로</button>`; $('bk').onclick = reload; return; }
+    run = { mode: '자유', course, level, title: '무한 연습 · ' + (course || '전체') + ' · ' + level, list, i: 0, res: [], fb: null, offset: 0, total: 0, seen: 0 };
+    render();
+  } catch (e) { fail(e); }
+}
+async function moreFree() {
+  try {
+    const list = await call('apiFree', sid, run.course, run.level);
+    run.list = list.length ? list : run.list; run.i = 0; run.fb = null; render();
   } catch (e) { fail(e); }
 }
 
@@ -305,13 +368,14 @@ function render() {
   if (f) {
     fb = f.dup
       ? `<div class="fb no"><h2>이미 오늘 푼 문항이에요</h2><p>정답: <b>${esc(f.a)}</b></p><button class="btn" id="nx">다음</button></div>`
-      : `<div class="fb ${f.ok ? 'ok' : 'no'}"><h2>${f.ok ? '정답이에요!<span class="xp">+10 XP</span>' : '아쉬워요'}</h2>
+      : `<div class="fb ${f.ok ? 'ok' : 'no'}"><h2>${f.ok ? '정답이에요!' + (run.mode === '자유' ? '' : '<span class="xp">+10 XP</span>') : '아쉬워요'}</h2>
         <p class="mine">내 답: ${esc(f.mine)}</p><p>정답: <b>${esc(f.a)}</b></p>${f.e ? `<p>${esc(f.e)}</p>` : ''}
-        <button class="btn" id="nx">${run.i + 1 < run.list.length ? '다음 문제' : '결과 보기'}</button>
+        <button class="btn" id="nx">${run.mode === '자유' || run.i + 1 < run.list.length ? '다음 문제' : '결과 보기'}</button>
         <div id="rp" style="margin-top:8px">${f.reported ? '<p class="note">신고가 접수됐어요. 고마워요!</p>' : '<button class="lnk" id="rpb" style="color:var(--soft)">문제나 정답에 오류가 있나요?</button>'}</div></div>`;
   }
-  $('card').innerHTML = `<div class="bar"><i style="width:${(pos + (f ? 1 : 0)) / run.total * 100}%"></i></div>
-    <div class="meta"><span>${esc(run.title)}${run.mode === '오늘' ? ' · 오늘의 문항' : ''}</span><span>${pos + 1} / ${run.total}</span></div>
+  const free = run.mode === '자유', okN = run.res.filter(r => r.ok).length;
+  $('card').innerHTML = (free ? '' : `<div class="bar"><i style="width:${(pos + (f ? 1 : 0)) / run.total * 100}%"></i></div>`) + `
+    <div class="meta"><span>${esc(run.title)}${run.mode === '오늘' ? ' · 오늘의 문항' : ''}</span><span>${free ? `${run.res.length + (f ? 0 : 1)}번째 · 정답 ${okN}` : `${pos + 1} / ${run.total}`}</span></div>
     <span class="unit">${esc(CODE[q.c] || '')} ${esc(q.c)} · ${esc(q.u)}</span>
     <p class="q">${esc(q.s)}</p>
     <p class="hint">${q.h ? '답 형식: ' + esc(q.h) : '&nbsp;'}</p>
@@ -339,6 +403,15 @@ async function submit() {
   if (!v) { $('ai').focus(); return; }
   const q = run.list[run.i];
   $('ab').disabled = true; $('ab').textContent = '채점…'; $('ai').disabled = true;
+  const sol = q.k && q.x && window.crypto && crypto.subtle ? unveil(q.x) : null;
+  if (sol) {
+    const k = await keyOf(q.id, v), ok = !!norm(v) && q.k.indexOf(k) >= 0;
+    run.fb = { mine: v, ok, a: sol.a, e: sol.e };
+    run.res.push({ q, ok, a: sol.a, e: sol.e, mine: v });
+    if (run.mode !== '자유') enqueue({ sid, id: q.id, v, mode: run.mode });
+    render(); $('nx').focus();
+    return;
+  }
   try {
     const r = await call('apiAnswer', sid, q.id, v, run.mode);
     run.fb = Object.assign({ mine: v }, r);
@@ -353,6 +426,7 @@ async function submit() {
 }
 
 function next() {
+  if (run.mode === '자유' && run.i + 1 >= run.list.length) { $('card').innerHTML = '<p class="msg">새 문항을 섞는 중…</p>'; return moreFree(); }
   if (run.i + 1 < run.list.length) { run.i++; run.fb = null; render(); }
   else finish();
 }
@@ -383,6 +457,7 @@ function foot() {
 (async () => {
   foot();
   if (!sid) return loginView();
+  if (queue().length) flush();
   try { info = await call('apiHome', sid); home(); }
   catch (e) { if (AUTH.test(e.message)) { store.del('tp.sid'); sid = null; loginView(e.message); } else fail(e); }
 })();
