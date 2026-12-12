@@ -57,6 +57,24 @@ button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus
 .fb p{margin:0 0 12px;word-break:keep-all}.fb .mine{color:var(--soft);font-size:14px}
 .rx{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .rxp{position:relative;width:92px;height:92px;flex:none}
+.rxc{width:128px;height:166px;flex:none;overflow:visible}
+@keyframes chb{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes chj{0%,100%{transform:translateY(0)}40%,60%{transform:translateY(-24px)}}
+@keyframes chp{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes chn{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}}
+@keyframes chcl{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
+@keyframes chcr{0%,100%{transform:rotate(0)}50%{transform:rotate(14deg)}}
+@keyframes chw{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes chs{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes chd{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+@keyframes chv{0%,100%{transform:rotate(0)}50%{transform:rotate(-22deg)}}
+@keyframes chr{0%,100%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
+.ch-b{animation:chb .9s ease-in-out infinite}.ch-j{animation:chj 1.1s ease-in-out infinite}.ch-p{animation:chp 1s ease-in-out infinite}
+.ch-n{animation:chn 1s ease-in-out infinite}.ch-cl{animation:chcl .5s ease-in-out infinite}.ch-cr{animation:chcr .5s ease-in-out infinite}
+.ch-w{animation:chw .6s ease-in-out infinite;transform-origin:100px 240px}.ch-s{animation:chs .35s linear infinite}.ch-d{animation:chd 2s ease-in-out infinite}
+.ch-v{animation:chv .7s ease-in-out infinite}.ch-r{animation:chr .5s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.rxc *,.rxc{animation:none!important}}
+.hello{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .rxp .ph{width:92px;height:92px;border-radius:50%;overflow:hidden;display:block}
 .rxp .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .rxp i{position:absolute;font-style:normal;font-size:26px;line-height:1;pointer-events:none}
@@ -190,30 +208,64 @@ function unveil(x) {
   try { const bin = atob(x.split('').reverse().join('')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)))); }
   catch (e) { return null; }
 }
-/* ---------- 선생님 리액션: 날마다 사진·장식·멘트 조합이 바뀜 ---------- */
-const RX = {
-  photos: ['me-a.webp', 'me-b.webp'],
-  ok: {
-    bg: ['#ffcf33', '#ffe27a', '#b8f0c9', '#ffd2a8', '#cfe0ff'],
-    deco: [[['🎉', -6, -8], ['✨', 70, 0]], [['👑', 30, -22]], [['👍', 68, 62]], [['⭐', -8, 4], ['⭐', 72, -6], ['✨', 76, 56]], [['💯', 66, 60]], [['🔥', -8, 58], ['✨', 70, -4]], [['🥳', 66, 60], ['🎊', -8, -6]]],
-    say: ['좋았어!', '역시 내 제자!', '완벽해!', '그렇지, 바로 그거야!', '이 맛에 가르친다', '천재 아니야?', '오늘도 한 걸음 성장!', '깔끔하다!', '선생님 감동 중…', '계속 이렇게만!']
-  },
-  no: {
-    bg: ['#dfe6ff', '#e5e7ef', '#d6ecff', '#ece3ff', '#e9eef5'],
-    deco: [[['☁️', 26, -20], ['💧', 70, 30]], [['💦', 70, 4]], [['🌧️', 28, -22]], [['💔', 68, 62]], [['😢', 66, 60]], [['💧', -4, 34], ['💧', 72, 40]], [['🥲', 66, 60]]],
-    say: ['괜찮아, 다시 가자!', '아깝다…!', '해설 한 번만 더 읽자', '실수는 성장의 시작이야', '선생님도 속상해 ㅠ', '다음엔 꼭 맞히자!', '오답 노트에서 다시 만나자', '거의 다 왔어!', '이건 헷갈릴 만했어', '포기만 안 하면 돼!']
-  }
+/* ---------- 택원쌤 캐릭터: 실사 얼굴 + 졸라맨 몸. 날마다 포즈·멘트 조합이 바뀜 ---------- */
+const CH_INK = '#121a3a';
+const CH_OV = {
+  blush: '<ellipse cx="78" cy="262" rx="24" ry="13" fill="#ff7b8a" opacity=".45"/><ellipse cx="240" cy="262" rx="24" ry="13" fill="#ff7b8a" opacity=".45"/>',
+  tears: '<path d="M92 212 Q88 280 96 377 L116 377 Q112 290 118 212 Z" fill="#6cc4ff" opacity=".8"/><path d="M196 212 Q192 290 198 377 L218 377 Q224 280 222 212 Z" fill="#6cc4ff" opacity=".8"/>',
+  sweat: '<text x="246" y="140" font-size="44">💦</text>'
+};
+const chE = (e, x, y, s) => `<text x="${x}" y="${y}" font-size="${s || 24}" text-anchor="middle">${e}</text>`;
+const CH = {
+  ok: [
+    { d: 'M100 119 V185 M100 135 L72 108 L58 78 M100 135 L128 108 L142 78 M100 185 L84 238 M100 185 L116 238', f: 'grin', o: 'blush', a: 'ch-b', x: chE('✨', 40, 72) + chE('✨', 166, 64) },
+    { d: 'M100 119 V185 M100 135 L132 118 L148 90 M148 90 L142 74 M148 90 L158 76 M100 135 L76 156 L94 172 M100 185 L86 238 M100 185 L114 238', f: 'smile', o: 'blush', t: 'rotate(-6 100 118)' },
+    { d: 'M100 119 V185 M100 135 L138 146 L156 132 M156 132 L156 116 M100 135 L84 168 L80 196 M100 185 L86 238 M100 185 L114 238', f: 'smile', o: 'blush', a: 'ch-p', x: '<circle cx="156" cy="133" r="6" fill="#121a3a"/>' },
+    { d: 'M100 119 V180 M100 135 L70 112 L52 96 M100 135 L130 112 L148 96 M100 180 L78 196 L90 222 M100 180 L122 196 L110 222', f: 'grin', o: 'blush', a: 'ch-j' },
+    { d: 'M100 119 V185 M100 138 L78 160 L124 160 M100 138 L122 158 L76 158 M100 185 L86 238 M100 185 L114 238', f: 'smile', o: 'blush', h: 'ch-n' },
+    { d: 'M100 119 V185 M100 185 L86 238 M100 185 L114 238', f: 'grin', o: 'blush', pre: '<g class="ch-cl" style="transform-origin:100px 135px"><path d="M100 135 L74 160 L96 150" STROKE/></g><g class="ch-cr" style="transform-origin:100px 135px"><path d="M100 135 L126 160 L104 150" STROKE/></g>', x: chE('👏', 100, 182, 18) },
+    { d: 'M100 119 V185 M100 135 L74 122 L66 140 M100 135 L126 122 L134 140 M100 185 L80 212 L88 238 M100 185 L120 212 L112 238', f: 'grin', o: 'blush', a: 'ch-w', x: chE('🎵', 164, 70, 22) }
+  ],
+  no: [
+    { d: 'M100 149 V205 M100 163 L82 205 L74 232 M100 163 L118 205 L126 232 M100 205 L62 222 L40 238 M100 205 L138 222 L160 238', f: 'sad', o: 'tears', t: 'translate(0 30) rotate(8 100 118)' },
+    { d: 'M100 119 V185 M100 135 L64 118 L58 76 M100 135 L136 118 L142 76 M100 185 L86 238 M100 185 L114 238', f: 'wow', o: 'sweat', a: 'ch-s', t: 'rotate(-5 100 118)' },
+    { d: 'M104 182 Q134 140 166 166 M104 182 L98 238 M116 174 L124 238 M166 166 L156 238 L196 238', f: 'sad', o: 'tears', otl: 1, x: chE('💧', 30, 238, 16) },
+    { d: 'M100 121 Q104 155 100 187 M101 138 L92 186 L90 212 M101 138 L110 186 L112 212 M100 187 L90 238 M100 187 L110 238', f: 'sad', o: 'tears', a: 'ch-d', t: 'translate(0 4) rotate(10 100 118)' },
+    { d: 'M100 119 V185 M100 135 L150 116 L140 62 M100 135 L84 168 L80 196 M100 185 L86 238 M100 185 L114 238', f: 'wow', o: 'sweat', t: 'rotate(-6 100 118)', x: '<path d="M150 116 L136 58" STROKE/><circle cx="134" cy="56" r="7" fill="#121a3a"/>' + chE('💥', 158, 40, 20) },
+    { d: 'M100 119 V185 M100 135 L70 170 L64 196 M100 135 L130 170 L136 196 M100 185 L86 238 M100 185 L114 238', f: 'sad', o: '', t: 'rotate(-14 100 118)', x: chE('💨', 46, 46, 22) },
+    { d: 'M100 119 V185 M100 135 L126 152 L108 150 M100 135 L74 152 L96 150 M100 185 L86 238 M100 185 L114 238', f: 'sad', o: 'tears', t: 'rotate(5 100 118)', x: chE('💙', 100, 176, 16) }
+  ],
+  combo: { d: 'M100 119 V185 M100 135 L72 108 L58 78 M100 135 L128 108 L142 78 M100 185 L84 238 M100 185 L116 238', f: 'grin', o: 'blush', a: 'ch-b', x: chE('🔥', 40, 74, 30) + chE('🔥', 162, 74, 30) },
+  done: { d: 'M100 119 V185 M100 135 L130 110 L140 80 M100 135 L76 156 L94 172 M100 185 L86 238 M100 185 L114 238', f: 'grin', o: 'blush', a: 'ch-b', x: chE('🏆', 144, 74, 32) + chE('🎊', 50, 70, 22) },
+  hello: { d: 'M100 119 V185 M100 135 L84 168 L80 196 M100 185 L86 238 M100 185 L114 238', f: 'smile', o: 'blush', pre: '<g class="ch-v" style="transform-origin:100px 135px"><path d="M100 135 L132 112 L146 80" STROKE/></g>', x: chE('👋', 156, 72, 22) },
+  run: { d: 'M100 119 L104 182 M102 136 L126 152 L138 140 M102 136 L80 156 L70 146 M104 182 L128 204 L120 234 M104 182 L86 210 L66 214', f: 'smile', o: 'blush', a: 'ch-r', t: 'rotate(-4 100 118)', x: chE('💨', 40, 200, 24) }
+};
+function charSvg(P, w) {
+  const S = `stroke="${CH_INK}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"`;
+  const face = `<image href="ch-${P.f}.webp" x="0" y="0" width="300" height="377"/>${CH_OV[P.o] || ''}`;
+  const head = P.otl
+    ? `<g transform="rotate(-100 58 190)"><svg x="23" y="146" width="70" height="88" viewBox="0 0 300 377" style="overflow:visible">${face}</svg></g>`
+    : `<g transform="${P.t || ''}"><g class="${P.h || ''}" style="transform-origin:100px 118px"><svg x="56" y="8" width="88" height="111" viewBox="0 0 300 377" style="overflow:visible">${face}</svg></g></g>`;
+  return `<svg class="rxc ${P.a || ''}" width="${w || 128}" height="${Math.round((w || 128) * 1.3)}" viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg" aria-label="택원쌤">`
+    + (P.pre || '').replace(/STROKE/g, S) + `<path d="${P.d}" ${S}/>` + head + (P.x || '').replace(/STROKE/g, S) + '</svg>';
+}
+const SAY = {
+  ok: ['좋았어!', '역시 내 제자!', '완벽해!', '그렇지, 바로 그거야!', '이 맛에 가르친다', '천재 아니야?', '오늘도 한 걸음 성장!', '깔끔하다!', '선생님 감동 중…', '계속 이렇게만!'],
+  no: ['괜찮아, 다시 가자!', '아깝다…!', '해설 한 번만 더 읽자', '실수는 성장의 시작이야', '선생님도 속상해 ㅠ', '다음엔 꼭 맞히자!', '오답 노트에서 다시 만나자', '거의 다 왔어!', '이건 헷갈릴 만했어', '포기만 안 하면 돼!'],
+  combo: ['연속 정답! 불붙었다 🔥', '멈출 수가 없네!', '이 기세 그대로!'],
+  run: ['벌써 10문제 돌파!', '지치지도 않네, 대단해!', '계속 달려 보자!']
 };
 function daySeed() { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }
+function streakOk() { let k = 0; for (let i = run.res.length - 1; i >= 0 && run.res[i].ok; i--) k++; return k; }
 function reaction(ok, n) {
-  const R = ok ? RX.ok : RX.no, s = daySeed(), k = s + (ok ? 0 : 3);
-  const photo = RX.photos[(s + (ok ? 0 : 1)) % RX.photos.length];
-  const bg = R.bg[k % R.bg.length], deco = R.deco[(k + n) % R.deco.length], say = R.say[(k * 7 + n) % R.say.length];
-  const filt = ok ? '' : 'filter:saturate(.7) brightness(.97);';
-  return `<div class="rx ${ok ? 'ok' : 'no'}"><div class="rxp"><span class="ph" style="background:${bg}"><img src="${photo}" alt="선생님" style="${filt}"></span>`
-    + deco.map(d => `<i style="left:${d[1]}px;top:${d[2]}px">${d[0]}</i>`).join('') + `</div><div class="rxb">${esc(say)}</div></div>`;
+  const s = daySeed();
+  let P, say;
+  if (ok && run && run.mode === '자유' && run.res.length && run.res.length % 10 === 0) { P = CH.run; say = SAY.run[(s + n) % SAY.run.length]; }
+  else if (ok && streakOk() >= 3) { P = CH.combo; say = SAY.combo[(s + n) % SAY.combo.length]; }
+  else { const L = ok ? CH.ok : CH.no; P = L[(s * 3 + n + (ok ? 0 : 2)) % L.length]; const T = ok ? SAY.ok : SAY.no; say = T[(s * 7 + n) % T.length]; }
+  return `<div class="rx ${ok ? 'ok' : 'no'}">${charSvg(P)}<div class="rxb">${esc(say)}</div></div>`;
 }
-RX.photos.forEach(p => { const im = new Image(); im.src = p; });
+['grin', 'smile', 'sad', 'wow'].forEach(k => { const im = new Image(); im.src = 'ch-' + k + '.webp'; });
 
 let flushing = null;
 function queue() { return store.get('tp.pq') || []; }
@@ -317,7 +369,9 @@ function home() {
   const d = new Date(), z = info.season;
   const banner = z ? (z.rest ? `<div class="zs"><b>${esc(z.name)}</b><p>${esc(z.msg)}</p></div>`
     : `<div class="zs"><b>${esc(z.name)}</b><span>${z.day}일째 · ${z.dday > 0 ? '종료까지 D-' + z.dday : '오늘 마지막 날'} · 이번 시즌 완료 ${info.stats.seasonDays}일</span>${z.msg ? `<p>${esc(z.msg)}</p>` : ''}</div>`) : '';
-  $('card').innerHTML = banner + `<div class="today"><div class="meta" style="margin-top:0"><span>${d.getMonth() + 1}월 ${d.getDate()}일 오늘의 문항</span><span>${dn} / ${all}</span></div>
+  const wk = info.stats.week || [], away = info.stats.solved > 0 && wk.length >= 4 && !wk.slice(-4).some(x => x.on);
+  const hello = away ? `<div class="hello">${charSvg(CH.hello, 96)}<div class="rxb">오랜만이야! 다시 와 줘서 반가워 👋</div></div>` : '';
+  $('card').innerHTML = banner + hello + `<div class="today"><div class="meta" style="margin-top:0"><span>${d.getMonth() + 1}월 ${d.getDate()}일 오늘의 문항</span><span>${dn} / ${all}</span></div>
     <div class="bar"><i style="width:${all ? dn / all * 100 : 0}%"></i></div>
     <h2 style="margin-top:16px">${!p.length ? '오늘은 배정된 문항이 없어요' : all && dn >= all ? '오늘 문항을 모두 풀었어요! 🎉' : '과목을 골라 풀어 보세요'}</h2>
     <div class="cl">${p.map((x, i) => {
@@ -468,7 +522,7 @@ function next() {
 
 function finish() {
   const ok = run.res.filter(r => r.ok).length, n = run.res.length, wr = run.res.filter(r => !r.ok);
-  $('card').innerHTML = `<div class="meta" style="margin-top:0"><span>${esc(run.title)} 완료</span><span>+${ok * 10} XP</span></div>
+  $('card').innerHTML = `<div class="hello">${charSvg(ok >= n * 0.7 ? CH.done : CH.ok[4], 96)}<div class="rxb">${ok === n ? '오늘 완벽! 최고야 🏆' : ok >= n * 0.7 ? '오늘도 해냈다! 수고했어' : '끝까지 푼 게 대단한 거야'}</div></div><div class="meta" style="margin-top:0"><span>${esc(run.title)} 완료</span><span>+${ok * 10} XP</span></div>
     <div class="big score">${ok} / ${n}</div>
     <p>${ok === n ? '완벽해요!' : ok >= n * 0.7 ? '잘했어요. 틀린 문제는 오답 연습에서 다시 만나요.' : '해설을 읽고 오답 연습으로 다시 풀어 봐요.'}</p>
     <button class="btn blue" id="bk">오늘의 문항으로 돌아가기</button>
