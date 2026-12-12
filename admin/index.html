@@ -108,7 +108,7 @@ td.nm b{font-size:16px}td.nm small{display:block;color:var(--soft);font-size:13p
 .chk{font-size:13px;margin-top:6px}.chk.w{color:var(--x)}.chk.g{color:var(--ok)}
 .lv{display:inline-block;border-radius:6px;padding:0 7px;font-size:12px;font-weight:900;margin-left:4px}.lv-하{background:#dff5e8;color:#16794a}.lv-중{background:var(--tint);color:var(--o)}.lv-상{background:var(--miss);color:var(--x)}
 .dt{width:100%;border-collapse:collapse;font-size:14px}.dt th,.dt td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}.dt th{color:var(--soft);font-size:13px;white-space:nowrap}.dt tr.now td{background:var(--tint)}.dt tr.past td{opacity:.55}.dt select{width:100%;min-width:118px;min-height:38px;border:2px solid var(--line);border-radius:10px;background:var(--card);padding:0 6px;font-size:14px}.dt select.on{border-color:var(--o);color:var(--o);font-weight:700}
-.st-초안{background:var(--warnbg);color:var(--warnfg)}.st-검토완료{background:var(--tint);color:var(--o)}.st-보류{background:var(--miss);color:var(--x)}.st-사용중지{background:var(--none);color:var(--soft)}
+.bd.std{background:var(--tint);color:var(--o);font-size:12px}.bd.std.no{background:var(--warnbg);color:var(--warnfg)}.st-초안{background:var(--warnbg);color:var(--warnfg)}.st-검토완료{background:var(--tint);color:var(--o)}.st-보류{background:var(--miss);color:var(--x)}.st-사용중지{background:var(--none);color:var(--soft)}
 .dlg{position:fixed;inset:0;background:rgba(10,15,40,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
 .dlg .card{max-width:520px;width:100%;max-height:90vh;overflow:auto}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#323232;color:#fff;border-radius:10px;padding:12px 18px;font-size:14px;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60}
@@ -470,10 +470,10 @@ function quesView(r) {
   const cnt = st => r.list.filter(q => q.st === st).length;
   const list = r.list.filter(q => qFilter === '전체' || q.st === qFilter);
   $('main').innerHTML = `<section class="card"><div class="bar-h"><h2>문항 검토 · 추가</h2><button class="btn" id="add">+ 새 문항</button></div>
-    <p class="lab">'검토완료' 문항만 학생에게 나가요. 검토완료 문항의 문제·정답·해설을 고치면 다시 '초안'이 돼요.</p>
+    <p class="lab">'검토완료'이면서 <b>2022 개정 교육과정 성취기준 코드</b>가 있는 문항만 학생에게 나가요. 검토완료 문항의 문제·정답·해설을 고치면 다시 '초안'이 돼요.</p>
     <div class="tog" id="qc">${COURSES.map(c => `<button data-c="${c[1]}" aria-pressed="${c[1] === qCourse}">${c[0]} ${c[1]}</button>`).join('')}</div>
     <div class="tog" id="qf" style="margin-top:8px">${['초안', '검토완료', '보류', '사용중지', '전체'].map(x => `<button data-f="${x}" aria-pressed="${x === qFilter}">${x} ${x === '전체' ? r.list.length : cnt(x)}</button>`).join('')}</div>
-    ${list.map(q => `<div class="item" id="q-${esc(q.id)}"><div class="hdr"><div><span class="bd st-${esc(q.st)}">${esc(q.st)}</span> <b>${esc(q.id || '(ID 대기)')}</b><span class="lv lv-${esc(q.lv)}">${esc(q.lv)}</span> <span class="note">${esc(q.u)}</span></div><span class="note">${q.n ? `${q.n}회 · 정답률 ${q.acc}%` : '아직 안 풀림'}${q.zs.length ? ' · 시즌: ' + esc(q.zs.join(', ')) : ''}${q.on ? ' · 출제일 ' + esc(q.on) : ''}</span></div>${q.src ? `<div class="note">출처 · ${esc(q.src)}</div>` : ''}
+    ${list.map(q => `<div class="item" id="q-${esc(q.id)}"><div class="hdr"><div><span class="bd st-${esc(q.st)}">${esc(q.st)}</span> <b>${esc(q.id || '(ID 대기)')}</b><span class="lv lv-${esc(q.lv)}">${esc(q.lv)}</span> <span class="note">${esc(q.u)}</span> ${q.std ? `<span class="bd std">${esc(q.std)}</span>` : '<span class="bd std no">성취기준 없음</span>'}</div><span class="note">${q.n ? `${q.n}회 · 정답률 ${q.acc}%` : '아직 안 풀림'}${q.zs.length ? ' · 시즌: ' + esc(q.zs.join(', ')) : ''}${q.on ? ' · 출제일 ' + esc(q.on) : ''}</span></div>${q.src ? `<div class="note">출처 · ${esc(q.src)}</div>` : ''}
       <div class="q">${esc(q.s)}</div><div class="a">정답 <b>${esc(q.raw.split('|').map(x => x.trim()).join(' | '))}</b>${q.h ? ` <span class="note">· 답 형식: ${esc(q.h)}</span>` : ''}</div>
       <div class="e">${esc(q.e) || '<span style="color:var(--x)">해설 없음</span>'}</div>
       ${q.chk ? `<div class="chk ${q.chk.indexOf('⚠') === 0 ? 'w' : 'g'}">${esc(q.chk)}</div>` : ''}
@@ -489,10 +489,20 @@ function quesView(r) {
   $('main').querySelectorAll('[data-ed]').forEach(b => b.onclick = () => quesForm(r.list.find(q => q.row === Number(b.dataset.ed)), r));
   $('add').onclick = () => quesForm(null, r);
 }
+/* 2022 개정 교육과정 성취기준 (과목별) — 서버 Code.gs의 STD와 같은 목록 */
+const STD22 = (() => {
+  const m = {}, add = (c, pre, spec) => { m[c] = m[c] || []; spec.forEach(([u, n]) => { for (let i = 1; i <= n; i++) m[c].push(pre + u + '-' + ('0' + i).slice(-2)); }); };
+  add('통합과학', '10통과', [['1-02', 6]]); m['통합과학'].push('10통과2-01-03', '10통과2-01-04', '10통과2-01-05');
+  add('화학', '12화학', [['01', 3], ['02', 4], ['03', 4], ['04', 4]]);
+  add('화학 반응의 세계', '12반응', [['01', 5], ['02', 5], ['03', 4]]);
+  add('물질과 에너지', '12물에', [['01', 4], ['02', 3], ['03', 3], ['04', 4]]);
+  return m;
+})();
 function quesForm(q, r) {
-  const f = q || { u: '', lv: '중', s: '', raw: '', e: '', h: '', zs: [], on: '', st: '초안' };
+  const f = q || { u: '', lv: '중', s: '', raw: '', e: '', h: '', zs: [], on: '', st: '초안', std: '' };
   const d = dialog(`<h2>${q ? '문항 수정 · ' + esc(q.id) : '새 문항 · ' + esc(CODE[qCourse] + ' ' + qCourse)}</h2>
     <label class="l" for="qu">단원</label><input class="f" id="qu" value="${esc(f.u)}" list="ulist"><datalist id="ulist">${[...new Set(r.list.map(x => x.u))].map(u => `<option value="${esc(u)}">`).join('')}</datalist>
+    <label class="l" for="qstd">2022 성취기준 <span class="note">(필수 · 과목 범위 확인 후 코드 입력, 여러 개면 쉼표)</span></label><input class="f" id="qstd" value="${esc(f.std || '')}" list="stdlist" placeholder="예: [12화학03-02]"><datalist id="stdlist">${(STD22[qCourse] || []).map(c => `<option value="[${c}]">`).join('')}</datalist>
     <label class="l">난이도</label><div class="tog" id="qlv">${['하', '중', '상'].map(x => `<button type="button" data-v="${x}" aria-pressed="${(f.lv || '중') === x}">${x}</button>`).join('')}</div>
     <label class="l" for="qs">문제</label><textarea class="f" id="qs">${esc(f.s)}</textarea>
     <label class="l" for="qa">정답 <span class="note">(여러 개면 | 로 구분: 수소|H)</span></label><input class="f" id="qa" value="${esc(f.raw)}">
@@ -508,7 +518,7 @@ function quesForm(q, r) {
   d.querySelector('#qcn').onclick = () => d.remove();
   d.querySelector('#qok').onclick = async () => {
     try {
-      const res = await call('adminSaveQuestion', code, qCourse, { row: q ? q.row : null, u: d.querySelector('#qu').value, lv: lv, s: d.querySelector('#qs').value, raw: d.querySelector('#qa').value, e: d.querySelector('#qe').value, h: d.querySelector('#qh').value, on: d.querySelector('#qo').value, zs: d.querySelector('#qz').value, st: st, reviewed: st === '검토완료' });
+      const res = await call('adminSaveQuestion', code, qCourse, { row: q ? q.row : null, u: d.querySelector('#qu').value, lv: lv, s: d.querySelector('#qs').value, raw: d.querySelector('#qa').value, e: d.querySelector('#qe').value, h: d.querySelector('#qh').value, on: d.querySelector('#qo').value, zs: d.querySelector('#qz').value, std: d.querySelector('#qstd').value, st: st, reviewed: st === '검토완료' });
       d.remove(); toast('저장했어요.'); if (!q) qFilter = st; quesView(res);
     } catch (e) { d.querySelector('#qerr').textContent = e.message; }
   };
