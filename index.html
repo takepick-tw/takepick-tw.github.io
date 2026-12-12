@@ -55,6 +55,16 @@ button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus
 .fb.ok{background:var(--tint);border:2px solid var(--o)}.fb.no{background:rgba(239,75,75,.1);border:2px solid var(--x)}
 .fb h2{font-size:22px;margin-bottom:6px}.fb.ok h2{color:var(--o)}.fb.no h2{color:var(--x)}
 .fb p{margin:0 0 12px;word-break:keep-all}.fb .mine{color:var(--soft);font-size:14px}
+.rx{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.rxp{position:relative;width:92px;height:92px;flex:none}
+.rxp .ph{width:92px;height:92px;border-radius:50%;overflow:hidden;display:block}
+.rxp .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.rxp i{position:absolute;font-style:normal;font-size:26px;line-height:1;pointer-events:none}
+.rx.ok .rxp{animation:rxpop .5s cubic-bezier(.3,1.6,.5,1)}.rx.no .rxp{animation:rxsad .7s ease-in-out}
+.rxb{position:relative;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 12px;font-weight:900;font-size:16px;word-break:keep-all}
+.rx.ok .rxb{border-color:var(--o)}.rx.no .rxb{border-color:var(--x)}
+@keyframes rxpop{0%{transform:scale(.4) rotate(-12deg)}70%{transform:scale(1.08) rotate(4deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes rxsad{0%,100%{transform:translateX(0) rotate(0)}20%{transform:translateX(-5px) rotate(-3deg)}40%{transform:translateX(5px) rotate(3deg)}60%{transform:translateX(-3px)}80%{transform:translateX(2px) rotate(4deg)}}
 .xp{display:inline-block;background:var(--acc);color:#1a1a1a;font-weight:900;border-radius:8px;padding:0 8px;margin-left:6px;font-size:15px;font-family:"Noto Sans KR",sans-serif}
 .btn{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--ink);color:var(--card);font-weight:900;font-size:17px}
 .btn.blue{background:var(--o);color:#fff}
@@ -180,6 +190,31 @@ function unveil(x) {
   try { const bin = atob(x.split('').reverse().join('')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)))); }
   catch (e) { return null; }
 }
+/* ---------- 선생님 리액션: 날마다 사진·장식·멘트 조합이 바뀜 ---------- */
+const RX = {
+  photos: ['me-a.webp', 'me-b.webp'],
+  ok: {
+    bg: ['#ffcf33', '#ffe27a', '#b8f0c9', '#ffd2a8', '#cfe0ff'],
+    deco: [[['🎉', -6, -8], ['✨', 70, 0]], [['👑', 30, -22]], [['👍', 68, 62]], [['⭐', -8, 4], ['⭐', 72, -6], ['✨', 76, 56]], [['💯', 66, 60]], [['🔥', -8, 58], ['✨', 70, -4]], [['🥳', 66, 60], ['🎊', -8, -6]]],
+    say: ['좋았어!', '역시 내 제자!', '완벽해!', '그렇지, 바로 그거야!', '이 맛에 가르친다', '천재 아니야?', '오늘도 한 걸음 성장!', '깔끔하다!', '선생님 감동 중…', '계속 이렇게만!']
+  },
+  no: {
+    bg: ['#dfe6ff', '#e5e7ef', '#d6ecff', '#ece3ff', '#e9eef5'],
+    deco: [[['☁️', 26, -20], ['💧', 70, 30]], [['💦', 70, 4]], [['🌧️', 28, -22]], [['💔', 68, 62]], [['😢', 66, 60]], [['💧', -4, 34], ['💧', 72, 40]], [['🥲', 66, 60]]],
+    say: ['괜찮아, 다시 가자!', '아깝다…!', '해설 한 번만 더 읽자', '실수는 성장의 시작이야', '선생님도 속상해 ㅠ', '다음엔 꼭 맞히자!', '오답 노트에서 다시 만나자', '거의 다 왔어!', '이건 헷갈릴 만했어', '포기만 안 하면 돼!']
+  }
+};
+function daySeed() { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }
+function reaction(ok, n) {
+  const R = ok ? RX.ok : RX.no, s = daySeed(), k = s + (ok ? 0 : 3);
+  const photo = RX.photos[(s + (ok ? 0 : 1)) % RX.photos.length];
+  const bg = R.bg[k % R.bg.length], deco = R.deco[(k + n) % R.deco.length], say = R.say[(k * 7 + n) % R.say.length];
+  const filt = ok ? '' : 'filter:saturate(.7) brightness(.97);';
+  return `<div class="rx ${ok ? 'ok' : 'no'}"><div class="rxp"><span class="ph" style="background:${bg}"><img src="${photo}" alt="선생님" style="${filt}"></span>`
+    + deco.map(d => `<i style="left:${d[1]}px;top:${d[2]}px">${d[0]}</i>`).join('') + `</div><div class="rxb">${esc(say)}</div></div>`;
+}
+RX.photos.forEach(p => { const im = new Image(); im.src = p; });
+
 let flushing = null;
 function queue() { return store.get('tp.pq') || []; }
 function enqueue(item) { const q = queue(); q.push(item); store.set('tp.pq', q); flush(); }
@@ -368,7 +403,7 @@ function render() {
   if (f) {
     fb = f.dup
       ? `<div class="fb no"><h2>이미 오늘 푼 문항이에요</h2><p>정답: <b>${esc(f.a)}</b></p><button class="btn" id="nx">다음</button></div>`
-      : `<div class="fb ${f.ok ? 'ok' : 'no'}"><h2>${f.ok ? '정답이에요!' + (run.mode === '자유' ? '' : '<span class="xp">+10 XP</span>') : '아쉬워요'}</h2>
+      : `<div class="fb ${f.ok ? 'ok' : 'no'}">${reaction(f.ok, run.res.length)}<h2>${f.ok ? '정답이에요!' + (run.mode === '자유' ? '' : '<span class="xp">+10 XP</span>') : '아쉬워요'}</h2>
         <p class="mine">내 답: ${esc(f.mine)}</p><p>정답: <b>${esc(f.a)}</b></p>${f.e ? `<p>${esc(f.e)}</p>` : ''}
         <button class="btn" id="nx">${run.mode === '자유' || run.i + 1 < run.list.length ? '다음 문제' : '결과 보기'}</button>
         <div id="rp" style="margin-top:8px">${f.reported ? '<p class="note">신고가 접수됐어요. 고마워요!</p>' : '<button class="lnk" id="rpb" style="color:var(--soft)">문제나 정답에 오류가 있나요?</button>'}</div></div>`;
