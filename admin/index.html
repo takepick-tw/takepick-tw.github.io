@@ -331,7 +331,7 @@ function progView(r) {
       const units = r.units[c[1]] || [], open = r.open[pCls][c[1]] || {}, taken = C.codes.indexOf(c[0]) >= 0;
       if (!units.length) return '';
       const latest = Object.keys(open).map(u => open[u]).sort().pop();
-      return `<div class="item"${taken ? '' : ' style="opacity:.6"'}><div class="hdr"><b style="font-size:18px">${c[0]} ${esc(c[1])}</b><span class="note">${taken ? '' : '이 반 수강생 없음 · '}${Object.keys(open).length}/${units.length}단원 열림</span></div>
+      return `<div class="item"${taken ? '' : ' style="opacity:.6"'}><div class="hdr"><b style="font-size:18px">${c[0]} ${esc(c[1])}</b><span class="note" style="display:flex;gap:8px;align-items:center">${taken ? '' : '이 반 수강생 없음 · '}${Object.keys(open).length}/${units.length}단원 열림${units.every(u => u in open) ? ' · <b>전범위</b>' : ` <button class="btn sm" data-all="${esc(c[1])}">전범위 열기</button>`}</span></div>
         ${units.map((u, i) => { const on = u in open, n = r.ready[c[1] + '|' + u] || 0; return `<div class="bar-h" style="border-top:1px solid var(--line);padding:10px 0;margin-top:${i ? 0 : 8}px">
           <div><b>${i + 1}. ${esc(u)}</b> ${on && open[u] === latest ? '<span class="bd b-full">최근</span>' : ''}<div class="note">${on ? md(open[u]) + '부터 출제 · ' : ''}출제 가능 ${n}문항${n ? '' : ' (검토완료 문항 없음)'}</div></div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">${on ? `<button class="btn sm ghost" data-off="${esc(c[1])}|${esc(u)}">닫기</button>` : `<button class="btn sm" data-on="${esc(c[1])}|${esc(u)}">열기</button>${i && !units.slice(0, i).every(x => x in open) ? `<button class="btn sm ghost" data-upto="${esc(c[1])}|${i}">여기까지 모두 열기</button>` : ''}`}</div></div>`; }).join('')}</div>`;
@@ -340,6 +340,7 @@ function progView(r) {
   const set = async (course, list, on) => { try { const nr = await call('adminSetUnits', code, pCls, course, list, on); toast(on ? '열었어요. 오늘부터 출제돼요.' : '닫았어요. 내일부터 이 단원은 안 나가요.'); progView(nr); } catch (e) { toast(e.message); } };
   $('main').querySelectorAll('[data-on]').forEach(b => b.onclick = () => { const [c, u] = b.dataset.on.split('|'); set(c, [u], true); });
   $('main').querySelectorAll('[data-off]').forEach(b => b.onclick = () => { const [c, u] = b.dataset.off.split('|'); set(c, [u], false); });
+  $('main').querySelectorAll('[data-all]').forEach(b => b.onclick = () => { const c = b.dataset.all; if (confirm(`${pCls} 반 ${c}의 모든 단원(${(r.units[c] || []).length}개)을 열까요? 오늘부터 전범위에서 출제돼요.`)) set(c, r.units[c] || [], true); });
   $('main').querySelectorAll('[data-upto]').forEach(b => b.onclick = () => { const [c, i] = b.dataset.upto.split('|'); set(c, (r.units[c] || []).slice(0, Number(i) + 1), true); });
 }
 
