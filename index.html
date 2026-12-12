@@ -105,7 +105,7 @@ select{font:inherit;min-height:44px;border:2px solid var(--line);border-radius:1
 .wbtn:disabled{border-color:var(--line);color:var(--soft)}
 .fbtn{width:100%;min-height:52px;margin-top:10px;border-radius:14px;border:0;background:#121a3a;color:#fff;font-weight:900;font-size:16px}
 .fbtn small{display:block;font-weight:500;font-size:12px;opacity:.75}
-.fpick button.on{background:#121a3a;color:#fff}
+.fpick button.on{background:#121a3a;color:#fff}.fpick button:disabled{opacity:.35}.fpick .fn{display:block;font-size:12px;font-weight:600;opacity:.7}.fpick.fu button{flex:0 1 auto;padding:0 14px;min-height:40px;font-size:14px}
 .fpick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.fpick button{flex:1 1 40%;min-height:44px;border-radius:12px;border:2px solid #121a3a;background:transparent;font-weight:700;color:inherit}
 .score{font-size:clamp(52px,13vw,84px);color:var(--o)}
 .wl{list-style:none;padding:0;margin:0}.wl li{border-top:1px solid var(--line);padding:12px 0;word-break:keep-all}
@@ -386,13 +386,32 @@ function home() {
   $('card').querySelectorAll('.cr').forEach(b => b.onclick = () => startDaily(p[b.dataset.i].c));
   $('wb').onclick = startWrong;
   $('fb').onclick = () => {
-    const cs = info.me.codes.map(c => CODE_NAME[c]).filter(Boolean);
-    let pickC = cs.length < 2 ? (cs[0] || '') : '';
+    const cs = info.me.codes.map(c => CODE_NAME[c]).filter(Boolean), fu = info.fu || {};
+    let pickC = cs.length < 2 ? (cs[0] || '') : '', pickU = [];
+    const LV = [['하', '기본 개념'], ['중', '실전 문제'], ['상', '모의고사 고난도']];
     const chips = cs.length < 2 ? '' : '<p class="note" style="margin:12px 0 0">과목</p><div class="fpick" id="fc">' + ['', ...cs].map(c => `<button data-c="${esc(c)}" class="${c === '' ? 'on' : ''}">${c ? esc(c) : '전체 섞기'}</button>`).join('') + '</div>';
-    $('fp').innerHTML = chips + '<p class="note" style="margin:12px 0 0">난이도</p><div class="fpick" id="fl">'
-      + [['하', '기본 개념'], ['중', '실전 문제'], ['상', '모의고사 고난도']].map(l => `<button data-l="${l[0]}"><b>${l[0]}</b> · ${l[1]}</button>`).join('') + '</div>';
-    if ($('fc')) $('fc').querySelectorAll('button').forEach(b => b.onclick = () => { pickC = b.dataset.c; $('fc').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
-    $('fl').querySelectorAll('button').forEach(b => b.onclick = () => startFree(pickC, b.dataset.l));
+    $('fp').innerHTML = chips + '<div id="fu"></div><p class="note" style="margin:12px 0 0">난이도</p><div class="fpick" id="fl"></div>';
+    const count = lv => {
+      if (!info.fu) return null;
+      return (pickC ? [pickC] : cs).reduce((s, c) => s + (fu[c] || []).filter(x => !pickU.length || pickU.indexOf(x.u) >= 0).reduce((t, x) => t + (x.n[lv] || 0), 0), 0);
+    };
+    const draw = () => {
+      const us = pickC ? (fu[pickC] || []) : [];
+      $('fu').innerHTML = !info.fu ? '' : !pickC ? '<p class="note" style="margin:12px 0 0">단원 · 과목을 고르면 단원을 고를 수 있어요</p>'
+        : !us.length ? '<p class="note" style="margin:12px 0 0">단원 · 아직 열린 단원이 없어요</p>'
+        : '<p class="note" style="margin:12px 0 0">단원 <small>(여러 개 골라도 돼요)</small></p><div class="fpick fu">'
+          + `<button data-u="" class="${pickU.length ? '' : 'on'}">전체 단원</button>`
+          + us.map(x => `<button data-u="${esc(x.u)}" class="${pickU.indexOf(x.u) >= 0 ? 'on' : ''}">${esc(x.u)}</button>`).join('') + '</div>';
+      $('fu').querySelectorAll('button').forEach(b => b.onclick = () => {
+        const u = b.dataset.u;
+        if (!u) pickU = []; else { const i = pickU.indexOf(u); i < 0 ? pickU.push(u) : pickU.splice(i, 1); if (pickU.length === us.length) pickU = []; }
+        draw();
+      });
+      $('fl').innerHTML = LV.map(l => { const n = count(l[0]); return `<button data-l="${l[0]}" ${n === 0 ? 'disabled' : ''}><b>${l[0]}</b> · ${l[1]}${n === null ? '' : `<small class="fn">${n}문항</small>`}</button>`; }).join('');
+      $('fl').querySelectorAll('button').forEach(b => b.onclick = () => startFree(pickC, b.dataset.l, pickU.slice()));
+    };
+    if ($('fc')) $('fc').querySelectorAll('button').forEach(b => b.onclick = () => { pickC = b.dataset.c; pickU = []; $('fc').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw(); });
+    draw();
   };
   if ($('pushbtn')) $('pushbtn').onclick = askPush;
 }
@@ -425,18 +444,20 @@ async function startDaily(c) {
 }
 
 /* ---------- 무한 연습: 기록·XP 없이 계속 풀기 ---------- */
-async function startFree(course, level) {
+async function startFree(course, level, units) {
+  units = units || [];
   $('card').innerHTML = '<p class="msg">문항을 섞는 중…</p>';
   try {
-    const list = await call('apiFree', sid, course, level);
-    if (!list.length) { $('card').innerHTML = `<p class="msg">지금까지 배운 단원에는 난이도 ${esc(level)} 문항이 아직 없어요. 다른 난이도를 골라 보세요.</p><button class="btn" id="bk">홈으로</button>`; $('bk').onclick = reload; return; }
-    run = { mode: '자유', course, level, title: '무한 연습 · ' + (course || '전체') + ' · ' + level, list, i: 0, res: [], fb: null, offset: 0, total: 0, seen: 0 };
+    const list = await call('apiFree', sid, course, level, units.join('|'));
+    if (!list.length) { $('card').innerHTML = `<p class="msg">${units.length ? '고른 단원' : '지금까지 배운 단원'}에는 난이도 ${esc(level)} 문항이 아직 없어요. 다른 난이도나 단원을 골라 보세요.</p><button class="btn" id="bk">홈으로</button>`; $('bk').onclick = reload; return; }
+    const ut = !units.length ? '' : ' · ' + (units.length === 1 ? units[0] : units[0] + ' 외 ' + (units.length - 1));
+    run = { mode: '자유', course, level, units, title: '무한 연습 · ' + (course || '전체') + ut + ' · ' + level, list, i: 0, res: [], fb: null, offset: 0, total: 0, seen: 0 };
     render();
   } catch (e) { fail(e); }
 }
 async function moreFree() {
   try {
-    const list = await call('apiFree', sid, run.course, run.level);
+    const list = await call('apiFree', sid, run.course, run.level, (run.units || []).join('|'));
     run.list = list.length ? list : run.list; run.i = 0; run.fb = null; render();
   } catch (e) { fail(e); }
 }
