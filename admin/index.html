@@ -477,6 +477,7 @@ function quesView(r) {
       <div class="q">${esc(q.s)}</div><div class="a">정답 <b>${esc(q.raw.split('|').map(x => x.trim()).join(' | '))}</b>${q.h ? ` <span class="note">· 답 형식: ${esc(q.h)}</span>` : ''}</div>
       <div class="e">${esc(q.e) || '<span style="color:var(--x)">해설 없음</span>'}</div>
       ${q.chk ? `<div class="chk ${q.chk.indexOf('⚠') === 0 ? 'w' : 'g'}">${esc(q.chk)}</div>` : ''}
+      ${q.st === '보류' && q.by ? `<div class="chk w">📝 ${esc(q.by)}</div>` : ''}
       <div class="acts">${q.st !== '검토완료' ? `<button class="btn sm ok" data-a="검토완료" data-r="${q.row}">✓ 검토완료</button>` : ''}${q.st !== '보류' ? `<button class="btn sm ghost" data-a="보류" data-r="${q.row}">보류</button>` : ''}<button class="btn sm ghost" data-ed="${q.row}">수정</button>${q.st !== '사용중지' ? `<button class="btn sm ghost" data-a="사용중지" data-r="${q.row}" style="color:var(--soft)">사용중지</button>` : ''}</div></div>`).join('') || `<p class="msg">${esc(qFilter)} 문항이 없어요.</p>`}
   </section>`;
   $('main').querySelectorAll('#qc button').forEach(b => b.onclick = () => { qCourse = b.dataset.c; go('ques'); });
