@@ -398,7 +398,7 @@ function home() {
     const draw = () => {
       const us = pickC ? (fu[pickC] || []) : [];
       $('fu').innerHTML = !info.fu ? '' : !pickC ? '<p class="note" style="margin:12px 0 0">단원 · 과목을 고르면 단원을 고를 수 있어요</p>'
-        : !us.length ? '<p class="note" style="margin:12px 0 0">단원 · 아직 열린 단원이 없어요</p>'
+        : !us.length ? '<p class="note" style="margin:12px 0 0">단원 · 아직 문항이 없어요</p>'
         : '<p class="note" style="margin:12px 0 0">단원 <small>(여러 개 골라도 돼요)</small></p><div class="fpick fu">'
           + `<button data-u="" class="${pickU.length ? '' : 'on'}">전체 단원</button>`
           + us.map(x => `<button data-u="${esc(x.u)}" class="${pickU.indexOf(x.u) >= 0 ? 'on' : ''}">${esc(x.u)}</button>`).join('') + '</div>';
@@ -449,7 +449,7 @@ async function startFree(course, level, units) {
   $('card').innerHTML = '<p class="msg">문항을 섞는 중…</p>';
   try {
     const list = await call('apiFree', sid, course, level, units.join('|'));
-    if (!list.length) { $('card').innerHTML = `<p class="msg">${units.length ? '고른 단원' : '지금까지 배운 단원'}에는 난이도 ${esc(level)} 문항이 아직 없어요. 다른 난이도나 단원을 골라 보세요.</p><button class="btn" id="bk">홈으로</button>`; $('bk').onclick = reload; return; }
+    if (!list.length) { $('card').innerHTML = `<p class="msg">${units.length ? '고른 단원' : '이 과목'}에는 난이도 ${esc(level)} 문항이 아직 없어요. 다른 난이도나 단원을 골라 보세요.</p><button class="btn" id="bk">홈으로</button>`; $('bk').onclick = reload; return; }
     const ut = !units.length ? '' : ' · ' + (units.length === 1 ? units[0] : units[0] + ' 외 ' + (units.length - 1));
     run = { mode: '자유', course, level, units, title: '무한 연습 · ' + (course || '전체') + ut + ' · ' + level, list, i: 0, res: [], fb: null, offset: 0, total: 0, seen: 0 };
     render();
