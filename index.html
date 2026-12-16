@@ -105,7 +105,7 @@ select{font:inherit;min-height:44px;border:2px solid var(--line);border-radius:1
 .wbtn:disabled{border-color:var(--line);color:var(--soft)}
 .fbtn{width:100%;min-height:52px;margin-top:10px;border-radius:14px;border:0;background:#121a3a;color:#fff;font-weight:900;font-size:16px}
 .fbtn small{display:block;font-weight:500;font-size:12px;opacity:.75}
-.fpick button.on{background:#121a3a;color:#fff}.fpick button:disabled{opacity:.35}.fpick .fn{display:block;font-size:12px;font-weight:600;opacity:.7}.fpick.fu button{flex:0 1 auto;padding:0 14px;min-height:40px;font-size:14px}
+.fpick button.on{background:#121a3a;color:#fff}.fpick button:disabled{opacity:.35}.fpick .fn{display:block;font-size:12px;font-weight:600;opacity:.7}.fpick.fu button{flex:0 1 auto;padding:0 14px;min-height:40px;font-size:14px}.fpick.fu button:disabled{border-style:dashed}.fg{margin:12px 0 0;font-weight:700}
 .fpick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.fpick button{flex:1 1 40%;min-height:44px;border-radius:12px;border:2px solid #121a3a;background:transparent;font-weight:700;color:inherit}
 .score{font-size:clamp(52px,13vw,84px);color:var(--o)}
 .wl{list-style:none;padding:0;margin:0}.wl li{border-top:1px solid var(--line);padding:12px 0;word-break:keep-all}
@@ -177,7 +177,7 @@ body{padding-top:env(safe-area-inset-top)}
 <script>
 {
 const CFG = window.TAKEPICK || {};
-const COURSES = [['01', '통합과학'], ['02', '화학'], ['03', '화학 반응의 세계'], ['04', '물질과 에너지']];
+const COURSES = [['01', '통합과학1'], ['02', '통합과학2'], ['03', '화학'], ['04', '화학 반응의 세계'], ['05', '물질과 에너지']];
 const CODE = {}; COURSES.forEach(c => { CODE[c[1]] = c[0]; });
 const CODE_NAME = {}; COURSES.forEach(c => { CODE_NAME[c[0]] = c[1]; });
 const $ = id => document.getElementById(id);
@@ -405,15 +405,16 @@ function home() {
       return (pickC ? [pickC] : cs).reduce((s, c) => s + (fu[c] || []).filter(x => !pickU.length || pickU.indexOf(x.u) >= 0).reduce((t, x) => t + (x.n[lv] || 0), 0), 0);
     };
     const draw = () => {
-      const us = pickC ? (fu[pickC] || []) : [];
+      const us = pickC ? (fu[pickC] || []) : [], tot = x => (x.n['하'] || 0) + (x.n['중'] || 0) + (x.n['상'] || 0), usable = us.filter(tot);
       $('fu').innerHTML = !info.fu ? '' : !pickC ? '<p class="note" style="margin:12px 0 0">단원 · 과목을 고르면 단원을 고를 수 있어요</p>'
-        : !us.length ? '<p class="note" style="margin:12px 0 0">단원 · 아직 문항이 없어요</p>'
+        : !usable.length ? '<p class="note" style="margin:12px 0 0">단원 · 아직 문항이 없어요</p>'
         : '<p class="note" style="margin:12px 0 0">단원 <small>(여러 개 골라도 돼요)</small></p><div class="fpick fu">'
-          + `<button data-u="" class="${pickU.length ? '' : 'on'}">전체 단원</button>`
-          + us.map(x => `<button data-u="${esc(x.u)}" class="${pickU.indexOf(x.u) >= 0 ? 'on' : ''}">${esc(x.u)}</button>`).join('') + '</div>';
+          + `<button data-u="" class="${pickU.length ? '' : 'on'}">전체 단원</button></div>`
+          + us.map((x, i) => (x.g && (!i || us[i - 1].g !== x.g) ? `<p class="note fg">${esc(x.g)}</p>` : '')
+            + `${!i || (x.g && us[i - 1].g !== x.g) ? '<div class="fpick fu">' : ''}<button data-u="${esc(x.u)}" class="${pickU.indexOf(x.u) >= 0 ? 'on' : ''}" ${tot(x) ? '' : 'disabled'}>${esc(x.u)}${tot(x) ? '' : '<small class="fn">준비 중</small>'}</button>${i === us.length - 1 || (us[i + 1].g || '') !== (x.g || '') ? '</div>' : ''}`).join('');
       $('fu').querySelectorAll('button').forEach(b => b.onclick = () => {
         const u = b.dataset.u;
-        if (!u) pickU = []; else { const i = pickU.indexOf(u); i < 0 ? pickU.push(u) : pickU.splice(i, 1); if (pickU.length === us.length) pickU = []; }
+        if (!u) pickU = []; else { const i = pickU.indexOf(u); i < 0 ? pickU.push(u) : pickU.splice(i, 1); if (pickU.length === usable.length) pickU = []; }
         draw();
       });
       $('fl').innerHTML = LV.map(l => { const n = count(l[0]); return `<button data-l="${l[0]}" ${n === 0 ? 'disabled' : ''}><b>${l[0]}</b> · ${l[1]}${n === null ? '' : `<small class="fn">${n}문항</small>`}</button>`; }).join('');
