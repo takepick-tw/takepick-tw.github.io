@@ -55,7 +55,7 @@ button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus
 .fb.ok{background:var(--tint);border:2px solid var(--o)}.fb.no{background:rgba(239,75,75,.1);border:2px solid var(--x)}
 .fb h2{font-size:22px;margin-bottom:6px}.fb.ok h2{color:var(--o)}.fb.no h2{color:var(--x)}
 .fb p{margin:0 0 12px;word-break:keep-all}.fb .mine{color:var(--soft);font-size:14px}
-.rx{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.rx{display:flex;align-items:center;gap:12px;margin-bottom:10px}.tpc{flex:none}
 .rxp{position:relative;width:92px;height:92px;flex:none}
 .rxc{width:128px;height:166px;flex:none;overflow:visible}
 @keyframes chb{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
@@ -173,6 +173,7 @@ body{padding-top:env(safe-area-inset-top)}
 </section>
 <footer class="wrap" id="foot"></footer>
 
+<script src="ch-anim.js"></script>
 <script>
 {
 const CFG = window.TAKEPICK || {};
@@ -257,14 +258,22 @@ const SAY = {
 };
 function daySeed() { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }
 function streakOk() { let k = 0; for (let i = run.res.length - 1; i >= 0 && run.res[i].ok; i--) k++; return k; }
+function tpBox(name, w, sp, fx) { return `<div class="tpc" data-a="${name}" data-w="${w || 128}"${sp ? ` data-sp="${sp}"` : ''}${fx ? ` data-fx="${fx}"` : ''}></div>`; }
 function reaction(ok, n) {
   const s = daySeed();
-  let P, say;
-  if (ok && run && run.mode === '자유' && run.res.length && run.res.length % 10 === 0) { P = CH.run; say = SAY.run[(s + n) % SAY.run.length]; }
-  else if (ok && streakOk() >= 3) { P = CH.combo; say = SAY.combo[(s + n) % SAY.combo.length]; }
-  else { const L = ok ? CH.ok : CH.no; P = L[(s * 3 + n + (ok ? 0 : 2)) % L.length]; const T = ok ? SAY.ok : SAY.no; say = T[(s * 7 + n) % T.length]; }
-  return `<div class="rx ${ok ? 'ok' : 'no'}">${charSvg(P)}<div class="rxb">${esc(say)}</div></div>`;
+  let box, say;
+  if (ok && run && run.mode === '자유' && run.res.length && run.res.length % 10 === 0) { box = tpBox('c19'); say = SAY.run[(s + n) % SAY.run.length]; }
+  else if (ok && streakOk() >= 3) { box = tpBox(TPPick('ok'), 128, 1.4, '🔥'); say = SAY.combo[(s + n) % SAY.combo.length]; }
+  else { box = tpBox(TPPick(ok ? 'ok' : 'no')); const T = ok ? SAY.ok : SAY.no; say = T[(s * 7 + n) % T.length]; }
+  return `<div class="rx ${ok ? 'ok' : 'no'}">${box}<div class="rxb">${esc(say)}</div></div>`;
 }
+/* 화면에 새로 들어온 캐릭터 자리에 애니메이션을 붙임 */
+new MutationObserver(() => {
+  document.querySelectorAll('.tpc:not([data-on])').forEach(el => {
+    el.dataset.on = 1;
+    TPChar(el, el.dataset.a, { w: +el.dataset.w, speed: +el.dataset.sp || 1, fx: el.dataset.fx ? [[el.dataset.fx, 30, 70, 26], [el.dataset.fx, 170, 70, 26]] : [] });
+  });
+}).observe(document.body, { childList: true, subtree: true });
 ['grin', 'smile', 'sad', 'wow'].forEach(k => { const im = new Image(); im.src = 'ch-' + k + '.webp'; });
 
 let flushing = null;
@@ -427,7 +436,7 @@ function mine() {
 
 async function reload() {
   if (queue().length) { $('card').innerHTML = '<p class="note" style="text-align:center">기록을 저장하는 중…</p>'; await flush(); }
-  try { info = await call('apiHome', sid); } catch (e) { return fail(e); }
+  try { info = await call('apiHome', sid); if (info && info.mm) TPAdd(info.mm); } catch (e) { return fail(e); }
   home();
 }
 
@@ -543,7 +552,7 @@ function next() {
 
 function finish() {
   const ok = run.res.filter(r => r.ok).length, n = run.res.length, wr = run.res.filter(r => !r.ok);
-  $('card').innerHTML = `<div class="hello">${charSvg(ok >= n * 0.7 ? CH.done : CH.ok[4], 96)}<div class="rxb">${ok === n ? '오늘 완벽! 최고야 🏆' : ok >= n * 0.7 ? '오늘도 해냈다! 수고했어' : '끝까지 푼 게 대단한 거야'}</div></div><div class="meta" style="margin-top:0"><span>${esc(run.title)} 완료</span><span>+${ok * 10} XP</span></div>
+  $('card').innerHTML = `<div class="hello">${tpBox(ok >= n * 0.7 ? 'c15' : 'c04', 100)}<div class="rxb">${ok === n ? '오늘 완벽! 최고야 🏆' : ok >= n * 0.7 ? '오늘도 해냈다! 수고했어' : '끝까지 푼 게 대단한 거야'}</div></div><div class="meta" style="margin-top:0"><span>${esc(run.title)} 완료</span><span>+${ok * 10} XP</span></div>
     <div class="big score">${ok} / ${n}</div>
     <p>${ok === n ? '완벽해요!' : ok >= n * 0.7 ? '잘했어요. 틀린 문제는 오답 연습에서 다시 만나요.' : '해설을 읽고 오답 연습으로 다시 풀어 봐요.'}</p>
     <button class="btn blue" id="bk">오늘의 문항으로 돌아가기</button>
@@ -568,7 +577,7 @@ function foot() {
   foot();
   if (!sid) return loginView();
   if (queue().length) flush();
-  try { info = await call('apiHome', sid); home(); }
+  try { info = await call('apiHome', sid); if (info && info.mm) TPAdd(info.mm); home(); }
   catch (e) { if (AUTH.test(e.message)) { store.del('tp.sid'); sid = null; loginView(e.message); } else fail(e); }
 })();
 }
