@@ -478,7 +478,7 @@ function quesView(r) {
     <div class="tog" id="qc">${COURSES.map(c => `<button data-c="${c[1]}" aria-pressed="${c[1] === qCourse}">${c[0]} ${c[1]}</button>`).join('')}</div>
     <div class="tog" id="qf" style="margin-top:8px">${['초안', '검토완료', '보류', '사용중지', '전체'].map(x => `<button data-f="${x}" aria-pressed="${x === qFilter}">${x} ${x === '전체' ? r.list.length : cnt(x)}</button>`).join('')}</div>
     ${list.map(q => `<div class="item" id="q-${esc(q.id)}"><div class="hdr"><div><span class="bd st-${esc(q.st)}">${esc(q.st)}</span> <b>${esc(q.id || '(ID 대기)')}</b><span class="lv lv-${esc(q.lv)}">${esc(q.lv)}</span> <span class="note">${esc(q.u)}</span> ${q.std ? `<span class="bd std">${esc(q.std)}</span>` : '<span class="bd std no">성취기준 없음</span>'}</div><span class="note">${q.n ? `${q.n}회 · 정답률 ${q.acc}%` : '아직 안 풀림'}${q.zs.length ? ' · 시즌: ' + esc(q.zs.join(', ')) : ''}${q.on ? ' · 출제일 ' + esc(q.on) : ''}</span></div>${q.src ? `<div class="note">출처 · ${esc(q.src)}</div>` : ''}
-      <div class="q">${esc(q.s)}</div><div class="a">정답 <b>${esc(q.raw.split('|').map(x => x.trim()).join(' | '))}</b>${q.h ? ` <span class="note">· 답 형식: ${esc(q.h)}</span>` : ''}</div>
+      <div class="q" style="white-space:pre-line">${esc(q.s)}</div>${q.ch && q.ch.length ? `<ol class="note" style="margin:4px 0 4px 18px">${q.ch.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}<div class="a">${q.ch && q.ch.length ? '객관식 · ' : ''}정답 <b>${esc(q.raw.split('|').map(x => x.trim()).join(' | '))}</b>${q.h ? ` <span class="note">· 답 형식: ${esc(q.h)}</span>` : ''}</div>
       <div class="e">${esc(q.e) || '<span style="color:var(--x)">해설 없음</span>'}</div>
       ${q.chk ? `<div class="chk ${q.chk.indexOf('⚠') === 0 ? 'w' : 'g'}">${esc(q.chk)}</div>` : ''}
       ${q.st === '보류' && q.by ? `<div class="chk w">📝 ${esc(q.by)}</div>` : ''}
@@ -510,7 +510,8 @@ function quesForm(q, r) {
     <label class="l" for="qstd">2022 성취기준 <span class="note">(필수 · 과목 범위 확인 후 코드 입력, 여러 개면 쉼표)</span></label><input class="f" id="qstd" value="${esc(f.std || '')}" list="stdlist" placeholder="예: [12화학03-02]"><datalist id="stdlist">${(STD22[qCourse] || []).map(c => `<option value="[${c}]">`).join('')}</datalist>
     <label class="l">난이도</label><div class="tog" id="qlv">${['하', '중', '상'].map(x => `<button type="button" data-v="${x}" aria-pressed="${(f.lv || '중') === x}">${x}</button>`).join('')}</div>
     <label class="l" for="qs">문제</label><textarea class="f" id="qs">${esc(f.s)}</textarea>
-    <label class="l" for="qa">정답 <span class="note">(여러 개면 | 로 구분: 수소|H)</span></label><input class="f" id="qa" value="${esc(f.raw)}">
+    <label class="l" for="qch">선택지 <span class="note">(객관식만 · 한 줄에 하나씩 · 비우면 단답형)</span></label><textarea class="f" id="qch" rows="5" placeholder="① 없이 내용만 한 줄씩">${esc((f.ch || []).join('\n'))}</textarea>
+    <label class="l" for="qa">정답 <span class="note">(단답형: 여러 개면 | 로 구분 예: 수소|H · 객관식: 정답 번호 예: 3)</span></label><input class="f" id="qa" value="${esc(f.raw)}">
     <label class="l" for="qe">해설</label><textarea class="f" id="qe">${esc(f.e)}</textarea>
     <div class="grid2"><div><label class="l" for="qh">답 형식 안내</label><input class="f" id="qh" value="${esc(f.h)}" placeholder="예: 숫자만, 원소 기호"></div><div><label class="l" for="qo">출제일 <span class="note">(비우면 자동)</span></label><input class="f" type="date" id="qo" value="${esc(f.on)}"></div></div>
     <label class="l" for="qz">시즌 전용 <span class="note">(비우면 언제나 출제)</span></label><select class="f" id="qz"><option value="">언제나</option>${r.seasons.map(z => `<option${f.zs.indexOf(z) >= 0 ? ' selected' : ''}>${esc(z)}</option>`).join('')}</select>
@@ -523,7 +524,7 @@ function quesForm(q, r) {
   d.querySelector('#qcn').onclick = () => d.remove();
   d.querySelector('#qok').onclick = async () => {
     try {
-      const res = await call('adminSaveQuestion', code, qCourse, { row: q ? q.row : null, u: d.querySelector('#qu').value, lv: lv, s: d.querySelector('#qs').value, raw: d.querySelector('#qa').value, e: d.querySelector('#qe').value, h: d.querySelector('#qh').value, on: d.querySelector('#qo').value, zs: d.querySelector('#qz').value, std: d.querySelector('#qstd').value, st: st, reviewed: st === '검토완료' });
+      const res = await call('adminSaveQuestion', code, qCourse, { row: q ? q.row : null, u: d.querySelector('#qu').value, lv: lv, s: d.querySelector('#qs').value, raw: d.querySelector('#qa').value, e: d.querySelector('#qe').value, h: d.querySelector('#qh').value, on: d.querySelector('#qo').value, zs: d.querySelector('#qz').value, std: d.querySelector('#qstd').value, ch: d.querySelector('#qch').value, st: st, reviewed: st === '검토완료' });
       d.remove(); toast('저장했어요.'); if (!q) qFilter = st; quesView(res);
     } catch (e) { d.querySelector('#qerr').textContent = e.message; }
   };
