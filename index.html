@@ -297,6 +297,10 @@ function flush() {
   return flushing;
 }
 let sid = store.get('tp.sid'), info = null, run = null, pick = store.get('tp.code') || '';
+/* 홈 화면 정보를 기기에 저장해 두고, 다음에 열 때 먼저 보여 준 뒤 서버에서 새로 받아 바꿔요 */
+const kst = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
+function putInfo(x) { info = x; if (x && x.mm) TPAdd(x.mm); store.set('tp.home', { sid: sid, v: x }); }
+function savedInfo() { const c = store.get('tp.home'); return c && c.sid === sid && c.v && c.v.today === kst() ? c.v : null; }
 
 /* ---------- 알림 (OneSignal) ---------- */
 const PUSH = !!CFG.ONESIGNAL_APP_ID;
@@ -355,7 +359,7 @@ function loginView(err) {
     $('lbtn').disabled = true; $('lbtn').textContent = '확인 중…';
     try {
       const r = await call('apiLogin', pick, $('lname').value);
-      sid = r.sid; info = r.home;
+      sid = r.sid; putInfo(r.home);
       store.set('tp.sid', sid); store.set('tp.code', pick);
       if (OS) { try { await OS.login(sid); } catch (er) {} }
       home();
@@ -363,7 +367,7 @@ function loginView(err) {
   };
   foot();
 }
-function logout() { store.del('tp.sid'); sid = null; if (OS) { try { OS.logout(); } catch (e) {} } loginView(); }
+function logout() { store.del('tp.sid'); store.del('tp.home'); sid = null; if (OS) { try { OS.logout(); } catch (e) {} } loginView(); }
 
 /* ---------- 홈 ---------- */
 function head() {
@@ -438,7 +442,7 @@ function mine() {
 
 async function reload() {
   if (queue().length) { $('card').innerHTML = '<p class="note" style="text-align:center">기록을 저장하는 중…</p>'; await flush(); }
-  try { info = await call('apiHome', sid); if (info && info.mm) TPAdd(info.mm); } catch (e) { return fail(e); }
+  try { putInfo(await call('apiHome', sid)); } catch (e) { return fail(e); }
   home();
 }
 
@@ -584,8 +588,17 @@ function foot() {
   foot();
   if (!sid) return loginView();
   if (queue().length) flush();
-  try { info = await call('apiHome', sid); if (info && info.mm) TPAdd(info.mm); home(); }
-  catch (e) { if (AUTH.test(e.message)) { store.del('tp.sid'); sid = null; loginView(e.message); } else fail(e); }
+  const old = savedInfo();
+  if (old) { info = old; if (old.mm) TPAdd(old.mm); home(); }
+  try {
+    const fresh = await call('apiHome', sid);
+    const same = old && JSON.stringify(old) === JSON.stringify(fresh);
+    putInfo(fresh);
+    if (!old || (!same && run === null && !($('fp') && $('fp').innerHTML))) home();
+  } catch (e) {
+    if (AUTH.test(e.message)) { store.del('tp.sid'); store.del('tp.home'); sid = null; loginView(e.message); }
+    else if (!old) fail(e);
+  }
 })();
 }
 </script>
