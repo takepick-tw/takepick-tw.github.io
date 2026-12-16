@@ -456,7 +456,12 @@ function studForm(s, list) {
     <label class="l">상태</label><div class="tog" id="ss">${['재원', '휴원', '퇴원'].map(x => `<button type="button" data-v="${x}" aria-pressed="${x === st}">${x}</button>`).join('')}</div>
     <label class="l" for="sm">메모</label><input class="f" id="sm" value="${esc(f.memo)}">
     <p class="err" id="serr"></p>
-    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn ghost" id="scn">취소</button><button class="btn" id="sok">저장</button></div>`);
+    <div style="display:flex;gap:8px;justify-content:flex-end">${s ? '<button class="btn ghost" id="sdel" style="color:var(--x);margin-right:auto">삭제</button>' : ''}<button class="btn ghost" id="scn">취소</button><button class="btn" id="sok">저장</button></div>`);
+  if (s) d.querySelector('#sdel').onclick = async () => {
+    if (!confirm(`${s.name} 학생을 삭제할까요?\n명단과 풀이 기록·신고·보고서가 모두 지워지고 되돌릴 수 없어요.\n잠시 쉬는 학생이면 '휴원'으로 바꾸세요.`)) return;
+    try { const r = await call('adminDeleteStudent', code, s.row); d.remove(); toast(`${r.name} 학생과 모든 기록을 지웠어요.`); studView(r.list); }
+    catch (e) { d.querySelector('#serr').textContent = e.message; }
+  };
   d.querySelectorAll('#sc button').forEach(b => b.onclick = () => { const c = b.dataset.c; codes = codes.indexOf(c) >= 0 ? codes.filter(x => x !== c) : codes.concat([c]); b.setAttribute('aria-pressed', codes.indexOf(c) >= 0); });
   d.querySelectorAll('#ss button').forEach(b => b.onclick = () => { st = b.dataset.v; d.querySelectorAll('#ss button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   d.querySelector('#scn').onclick = () => d.remove();
