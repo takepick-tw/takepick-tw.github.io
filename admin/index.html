@@ -119,7 +119,7 @@ td.nm b{font-size:16px}td.nm small{display:block;color:var(--soft);font-size:13p
 <header class="top"><div class="wrap">
   <div class="row"><div><h1>TakePick 관리</h1><p id="sub">관리자 전용</p></div><button class="btn ghost sm hide" id="lo" style="color:#fff;border-color:rgba(255,255,255,.4)">로그아웃</button></div>
   <nav class="nav hide" id="nav" aria-label="관리 메뉴">
-    <button data-v="dash">현황</button><button data-v="prog">진도</button><button data-v="diff">난이도</button><button data-v="season">시즌</button><button data-v="stud">학생</button><button data-v="ques">문항 검토</button><button data-v="rep">신고</button>
+    <button data-v="dash">현황</button><button data-v="prog">진도</button><button data-v="diff">난이도</button><button data-v="season">시즌</button><button data-v="stud">학생</button><button data-v="ques">문항 검토</button><button data-v="ta">조교</button><button data-v="rep">신고</button>
   </nav>
   <div class="kpis hide" id="kpis"></div>
 </div></header>
@@ -194,6 +194,7 @@ async function go(v, have) {
     if (v === 'stud') studView(await call('adminStudents', code));
     if (v === 'ques') quesView(await call('adminQuestions', code, qCourse));
     if (v === 'rep') repView(await call('adminReports', code));
+    if (v === 'ta') taView(await call('adminTas', code));
     nav();
     window.scrollTo({ top: 0 });
   } catch (e) { fail(e); }
@@ -472,16 +473,21 @@ let qData = null;
 function quesView(r) {
   qData = r;
   const cnt = st => r.list.filter(q => q.st === st).length;
-  const list = r.list.filter(q => qFilter === '전체' || q.st === qFilter);
+  const taOk = q => q.st === '초안' && q.ta && !q.ta.fix.length && q.ta.ok.length >= q.ta.need, taFix = q => q.st === '초안' && q.ta && q.ta.fix.length;
+  const FL = { '조교 통과': taOk, '수정 필요': taFix };
+  const list = r.list.filter(q => qFilter === '전체' || (FL[qFilter] ? FL[qFilter](q) : q.st === qFilter));
+  const nOk = r.list.filter(taOk).length;
   $('main').innerHTML = `<section class="card"><div class="bar-h"><h2>문항 검토 · 추가</h2><button class="btn" id="add">+ 새 문항</button></div>
     <p class="lab">'검토완료'이면서 <b>2022 개정 교육과정 성취기준 코드</b>가 있는 문항만 학생에게 나가요. 검토완료 문항의 문제·정답·해설을 고치면 다시 '초안'이 돼요.</p>
     <div class="tog" id="qc">${COURSES.map(c => `<button data-c="${c[1]}" aria-pressed="${c[1] === qCourse}">${c[0]} ${c[1]}</button>`).join('')}</div>
-    <div class="tog" id="qf" style="margin-top:8px">${['초안', '검토완료', '보류', '사용중지', '전체'].map(x => `<button data-f="${x}" aria-pressed="${x === qFilter}">${x} ${x === '전체' ? r.list.length : cnt(x)}</button>`).join('')}</div>
+    <div class="tog" id="qf" style="margin-top:8px">${['초안', '조교 통과', '수정 필요', '검토완료', '보류', '사용중지', '전체'].map(x => `<button data-f="${x}" aria-pressed="${x === qFilter}">${x} ${x === '전체' ? r.list.length : FL[x] ? r.list.filter(FL[x]).length : cnt(x)}</button>`).join('')}</div>
+    ${nOk && (qFilter === '초안' || qFilter === '조교 통과') ? `<div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>조교가 통과시킨 문항 <b>${nOk}개</b>를 한 번에 검토완료로 바꿀 수 있어요.</span><button class="btn sm ok" id="taok">조교 통과 ${nOk}문항 승인</button></div>` : ''}
     ${list.map(q => `<div class="item" id="q-${esc(q.id)}"><div class="hdr"><div><span class="bd st-${esc(q.st)}">${esc(q.st)}</span> <b>${esc(q.id || '(ID 대기)')}</b><span class="lv lv-${esc(q.lv)}">${esc(q.lv)}</span> <span class="note">${esc(q.u)}</span> ${q.std ? `<span class="bd std">${esc(q.std)}</span>` : '<span class="bd std no">성취기준 없음</span>'}</div><span class="note">${q.n ? `${q.n}회 · 정답률 ${q.acc}%` : '아직 안 풀림'}${q.zs.length ? ' · 시즌: ' + esc(q.zs.join(', ')) : ''}${q.on ? ' · 출제일 ' + esc(q.on) : ''}</span></div>${q.src ? `<div class="note">출처 · ${esc(q.src)}</div>` : ''}
       <div class="q" style="white-space:pre-line">${esc(q.s)}</div>${q.ch && q.ch.length ? `<ol class="note" style="margin:4px 0 4px 18px">${q.ch.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}<div class="a">${q.ch && q.ch.length ? '객관식 · ' : ''}정답 <b>${esc(q.raw.split('|').map(x => x.trim()).join(' | '))}</b>${q.h ? ` <span class="note">· 답 형식: ${esc(q.h)}</span>` : ''}</div>
       <div class="e">${esc(q.e) || '<span style="color:var(--x)">해설 없음</span>'}</div>
       ${q.chk ? `<div class="chk ${q.chk.indexOf('⚠') === 0 ? 'w' : 'g'}">${esc(q.chk)}</div>` : ''}
       ${q.st === '보류' && q.by ? `<div class="chk w">📝 ${esc(q.by)}</div>` : ''}
+      ${q.st === '초안' && q.ta ? taLine(q.ta) : ''}
       <div class="acts">${q.st !== '검토완료' ? `<button class="btn sm ok" data-a="검토완료" data-r="${q.row}">✓ 검토완료</button>` : ''}${q.st !== '보류' ? `<button class="btn sm ghost" data-a="보류" data-r="${q.row}">보류</button>` : ''}<button class="btn sm ghost" data-ed="${q.row}">수정</button>${q.st !== '사용중지' ? `<button class="btn sm ghost" data-a="사용중지" data-r="${q.row}" style="color:var(--soft)">사용중지</button>` : ''}</div></div>`).join('') || `<p class="msg">${esc(qFilter)} 문항이 없어요.</p>`}
   </section>`;
   $('main').querySelectorAll('#qc button').forEach(b => b.onclick = () => { qCourse = b.dataset.c; go('ques'); });
@@ -492,6 +498,15 @@ function quesView(r) {
   });
   $('main').querySelectorAll('[data-ed]').forEach(b => b.onclick = () => quesForm(r.list.find(q => q.row === Number(b.dataset.ed)), r));
   $('add').onclick = () => quesForm(null, r);
+  if ($('taok')) $('taok').onclick = async () => {
+    if (!confirm(`조교 통과 ${nOk}문항을 검토완료로 바꿀까요? 바로 학생에게 나갈 수 있어요.`)) return;
+    try { const res = await call('adminTaApprove', code, qCourse, null); toast(`${res.approved}문항을 검토완료로 바꿨어요.`); quesView(res); } catch (e) { toast(e.message); }
+  };
+}
+function taLine(t) {
+  const ok = t.ok.length ? `<div class="chk g">👥 조교 통과 ${t.ok.length}/${t.need} · ${t.ok.map(l => esc(l.who) + (l.match ? '' : ` <span style="color:var(--x)">(직접 푼 답 '${esc(l.ans)}' → 본인 착오로 통과)</span>`)).join(', ')}</div>` : (t.fix.length ? '' : `<div class="chk" style="color:var(--soft)">👥 조교 검토 대기 (0/${t.need})</div>`);
+  const fx = t.fix.map(l => `<div class="box" style="background:var(--miss)"><small>✎ ${esc(l.who)} · 수정 필요${l.why ? ' · ' + esc(l.why) : ''} · 조교 답 '${esc(l.ans)}' ${l.match ? '(정답과 같음)' : '<b style="color:var(--x)">(정답과 다름)</b>'}</small>${esc(l.memo) || '<span class="note">메모 없음</span>'}</div>`).join('');
+  return ok + fx + (t.fix.length ? '<div class="note" style="margin-top:4px">고쳐서 저장하면 조교 검토가 처음부터 다시 진행돼요.</div>' : '');
 }
 /* 2022 개정 교육과정 성취기준 (과목별) — 서버 Code.gs의 STD와 같은 목록 */
 const STD22 = (() => {
@@ -527,6 +542,55 @@ function quesForm(q, r) {
       const res = await call('adminSaveQuestion', code, qCourse, { row: q ? q.row : null, u: d.querySelector('#qu').value, lv: lv, s: d.querySelector('#qs').value, raw: d.querySelector('#qa').value, e: d.querySelector('#qe').value, h: d.querySelector('#qh').value, on: d.querySelector('#qo').value, zs: d.querySelector('#qz').value, std: d.querySelector('#qstd').value, ch: d.querySelector('#qch').value, st: st, reviewed: st === '검토완료' });
       d.remove(); toast('저장했어요.'); if (!q) qFilter = st; quesView(res);
     } catch (e) { d.querySelector('#qerr').textContent = e.message; }
+  };
+}
+
+/* ==================== 조교 ==================== */
+function taView(r) {
+  const P = r.per;
+  $('main').innerHTML = `<section class="card"><div class="bar-h"><h2>조교 검토</h2><button class="btn" id="tadd">+ 조교 추가</button></div>
+    <p class="lab">조교는 아래 주소에서 <b>조교 코드</b>로 들어가 초안 문항을 정답을 보지 않고 먼저 풀어 본 뒤 '통과/수정 필요'를 남겨요. 조교 코드로는 학생 명단·기록·설정을 볼 수 없어요. 최종 검토완료는 선생님만 할 수 있어요.</p>
+    <div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>조교 검토 화면 <b>${esc(r.url)}</b></span><button class="btn sm ghost" id="tcopy">주소 복사</button></div>
+    <div class="scroll sec"><table class="stack"><thead><tr><th>과목</th><th class="n">초안</th><th class="n">조교 통과</th><th class="n">수정 필요</th><th class="n hs">1명 더 필요(상)</th><th class="n">검토 대기</th><th></th></tr></thead><tbody>
+    ${COURSES.map(c => { const p = P[c[1]]; return `<tr><td class="nm"><b>${c[0]} ${esc(c[1])}</b></td><td class="n">${p.draft}</td><td class="n"><b style="color:var(--ok)">${p.ready}</b></td><td class="n"><b style="color:var(--x)">${p.fix}</b></td><td class="n hs">${p.half}</td><td class="n">${p.wait}</td>
+      <td>${p.ready ? `<button class="btn sm ok" data-ap="${esc(c[1])}">${p.ready}문항 승인</button>` : ''}${p.fix ? ` <button class="btn sm ghost" data-fx="${esc(c[1])}">수정 필요 보기</button>` : ''}</td></tr>`; }).join('')}
+    </tbody></table></div>
+    <p class="note">상 문항은 조교 2명이 모두 통과해야 '조교 통과'가 돼요. 한 명이라도 '수정 필요'를 누르면 선생님이 고칠 때까지 멈춰요.</p></section>
+  <section class="card sec"><h2>조교 목록</h2><p class="lab">코드는 조교 본인에게만 알려 주세요. 그만두면 '중지'로 바꾸면 바로 막혀요.</p>
+    ${r.list.map(t => `<div class="item"${t.st === '중지' ? ' style="opacity:.6"' : ''}><div class="hdr"><div><b style="font-size:18px">${esc(t.name)}</b> <span class="bd ${t.st === '중지' ? 'b-off' : 'b-done'}">${esc(t.st)}</span></div><span class="note">코드 <b style="font-family:monospace;font-size:16px;color:var(--ink)">${esc(t.code)}</b></span></div>
+      <div class="note" style="margin-top:4px">담당: ${esc(t.scopeRaw || '전체 과목')}</div>
+      <div class="note">검토 ${t.n}문항 (오늘 ${t.today}) · 수정 필요 ${t.fix} · 정답과 다르게 푼 문항 ${t.miss}${t.last ? ' · 마지막 ' + md(t.last) : ''}</div>
+      <div class="acts"><button class="btn sm ghost" data-te="${t.row}">담당·상태 수정</button></div></div>`).join('') || '<p class="msg">아직 조교가 없어요. [+ 조교 추가]를 눌러 코드를 만드세요.</p>'}</section>`;
+  $('tadd').onclick = () => taForm(null, r);
+  $('main').querySelectorAll('[data-te]').forEach(b => b.onclick = () => taForm(r.list.find(t => t.row === Number(b.dataset.te)), r));
+  $('tcopy').onclick = () => { try { navigator.clipboard.writeText(r.url); toast('주소를 복사했어요.'); } catch (e) { toast(r.url); } };
+  $('main').querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
+    const c = b.dataset.ap;
+    if (!confirm(`${c}: 조교 통과 ${P[c].ready}문항을 검토완료로 바꿀까요? 바로 학생에게 나갈 수 있어요.`)) return;
+    try { const res = await call('adminTaApprove', code, c, null); toast(`${res.approved}문항을 검토완료로 바꿨어요.`); go('ta'); } catch (e) { toast(e.message); }
+  });
+  $('main').querySelectorAll('[data-fx]').forEach(b => b.onclick = () => { qCourse = b.dataset.fx; qFilter = '수정 필요'; go('ques'); });
+}
+function taForm(t, r) {
+  const sc = {}; (t ? t.scope : []).forEach(x => { (sc[x.c] = sc[x.c] || []).push(x.u); });
+  const d = dialog(`<h2>${t ? '조교 수정 · ' + esc(t.name) : '조교 추가'}</h2>
+    <label class="l" for="tn">이름</label><input class="f" id="tn" value="${esc(t ? t.name : '')}" placeholder="예: 김조교">
+    <label class="l">담당 <span class="note">(아무것도 안 고르면 전체 과목)</span></label>
+    ${COURSES.map(c => { const on = c[1] in sc, us = sc[c[1]] || [], whole = on && us.indexOf('') >= 0; return `<div class="item" style="margin-top:6px;padding:10px 12px"><label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" data-tc="${esc(c[1])}"${on ? ' checked' : ''}> ${c[0]} ${esc(c[1])}</label>
+      <select class="f${on ? '' : ' hide'}" data-tu="${esc(c[1])}" multiple size="4" style="margin-top:6px;min-height:0" aria-label="${esc(c[1])} 단원">${(r.units[c[1]] || []).map(u => `<option${!whole && us.indexOf(u) >= 0 ? ' selected' : ''}>${esc(u)}</option>`).join('')}</select>
+      <div class="note${on ? '' : ' hide'}" data-tn="${esc(c[1])}">단원을 고르지 않으면 과목 전체 (여러 개는 Ctrl/⌘ 또는 길게 눌러 선택)</div></div>`; }).join('')}
+    ${t ? `<label class="l">상태</label><div class="tog" id="tst">${['사용', '중지'].map(x => `<button type="button" data-v="${x}" aria-pressed="${t.st === x}">${x}</button>`).join('')}</div>` : ''}
+    <p class="err" id="terr"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn ghost" id="tcn">취소</button><button class="btn" id="tok">${t ? '저장' : '코드 만들기'}</button></div>`);
+  let st = t ? t.st : '사용';
+  d.querySelectorAll('[data-tc]').forEach(cb => cb.onchange = () => { const c = cb.dataset.tc; d.querySelector(`[data-tu="${c}"]`).classList.toggle('hide', !cb.checked); d.querySelector(`[data-tn="${c}"]`).classList.toggle('hide', !cb.checked); });
+  d.querySelectorAll('#tst button').forEach(b => b.onclick = () => { st = b.dataset.v; d.querySelectorAll('#tst button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  d.querySelector('#tcn').onclick = () => d.remove();
+  d.querySelector('#tok').onclick = async () => {
+    const scope = [];
+    d.querySelectorAll('[data-tc]').forEach(cb => { if (!cb.checked) return; const c = cb.dataset.tc, us = [...d.querySelector(`[data-tu="${c}"]`).selectedOptions].map(o => o.value); if (us.length) us.forEach(u => scope.push(c + ':' + u)); else scope.push(c); });
+    try { const res = await call('adminSaveTa', code, { row: t ? t.row : null, name: d.querySelector('#tn').value, scope: scope.join(', '), st: st }); d.remove(); toast(t ? '저장했어요.' : '조교 코드를 만들었어요.'); taView(res); }
+    catch (e) { d.querySelector('#terr').textContent = e.message; }
   };
 }
 
