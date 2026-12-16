@@ -141,13 +141,13 @@ const call = (fn, ...a) => (window.google && google.script && google.script.run)
   : fetch(CFG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: a }) })
       .then(r => r.json(), () => { throw new Error('인터넷 연결을 확인해 주세요.'); })
       .then(j => { if (!j.ok) throw new Error(j.error || '잠시 후 다시 해 주세요.'); return j.data; });
-const COURSES = [['01', '통합과학'], ['02', '화학'], ['03', '화학 반응의 세계'], ['04', '물질과 에너지']];
+const COURSES = [['01', '통합과학1'], ['02', '통합과학2'], ['03', '화학'], ['04', '화학 반응의 세계'], ['05', '물질과 에너지']];
 const NAME = {}, CODE = {}; COURSES.forEach(c => { NAME[c[0]] = c[1]; CODE[c[1]] = c[0]; });
 const W = '일월화수목금토';
 const dow = k => W[new Date(k + 'T12:00:00').getDay()];
 const md = k => { const p = String(k).split('-').map(Number); return p[1] + '/' + p[2]; };
 const between = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
-let code = store.get('tp.admin'), view = 'dash', D = null, rangeSel = '', qCourse = '통합과학', qFilter = '초안';
+let code = store.get('tp.admin'), view = 'dash', D = null, rangeSel = '', qCourse = '통합과학1', qFilter = '초안';
 let tt;
 function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 3000); }
 function fail(e) {
@@ -332,7 +332,9 @@ function progView(r) {
       if (!units.length) return '';
       const latest = Object.keys(open).map(u => open[u]).sort().pop();
       return `<div class="item"${taken ? '' : ' style="opacity:.6"'}><div class="hdr"><b style="font-size:18px">${c[0]} ${esc(c[1])}</b><span class="note" style="display:flex;gap:8px;align-items:center">${taken ? '' : '이 반 수강생 없음 · '}${Object.keys(open).length}/${units.length}단원 열림${units.every(u => u in open) ? ' · <b>전범위</b>' : ` <button class="btn sm" data-all="${esc(c[1])}">전범위 열기</button>`}</span></div>
-        ${units.map((u, i) => { const on = u in open, n = r.ready[c[1] + '|' + u] || 0; return `<div class="bar-h" style="border-top:1px solid var(--line);padding:10px 0;margin-top:${i ? 0 : 8}px">
+        ${units.map((u, i) => { const on = u in open, n = r.ready[c[1] + '|' + u] || 0, G = (r.grp || {})[c[1]] || {}, g = G[u], gu = g ? units.filter(x => G[x] === g) : [];
+          const head = g && (!i || G[units[i - 1]] !== g) ? `<div class="hdr" style="margin-top:14px;padding:6px 0;border-top:2px solid var(--line)"><b>${esc(g)}</b><span class="note">${gu.filter(x => x in open).length}/${gu.length} 열림${gu.every(x => x in open) ? '' : ` <button class="btn sm ghost" data-grp="${esc(c[1])}|${esc(g)}">이 대단원 모두 열기</button>`}</span></div>` : '';
+          return head + `<div class="bar-h" style="border-top:1px solid var(--line);padding:10px 0;margin-top:${i ? 0 : 8}px">
           <div><b>${i + 1}. ${esc(u)}</b> ${on && open[u] === latest ? '<span class="bd b-full">최근</span>' : ''}<div class="note">${on ? md(open[u]) + '부터 출제 · ' : ''}출제 가능 ${n}문항${n ? '' : ' (검토완료 문항 없음)'}</div></div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">${on ? `<button class="btn sm ghost" data-off="${esc(c[1])}|${esc(u)}">닫기</button>` : `<button class="btn sm" data-on="${esc(c[1])}|${esc(u)}">열기</button>${i && !units.slice(0, i).every(x => x in open) ? `<button class="btn sm ghost" data-upto="${esc(c[1])}|${i}">여기까지 모두 열기</button>` : ''}`}</div></div>`; }).join('')}</div>`;
     }).join('')}</section>`;
@@ -341,6 +343,7 @@ function progView(r) {
   $('main').querySelectorAll('[data-on]').forEach(b => b.onclick = () => { const [c, u] = b.dataset.on.split('|'); set(c, [u], true); });
   $('main').querySelectorAll('[data-off]').forEach(b => b.onclick = () => { const [c, u] = b.dataset.off.split('|'); set(c, [u], false); });
   $('main').querySelectorAll('[data-all]').forEach(b => b.onclick = () => { const c = b.dataset.all; if (confirm(`${pCls} 반 ${c}의 모든 단원(${(r.units[c] || []).length}개)을 열까요? 오늘부터 전범위에서 출제돼요.`)) set(c, r.units[c] || [], true); });
+  $('main').querySelectorAll('[data-grp]').forEach(b => b.onclick = () => { const [c, g] = b.dataset.grp.split('|'); const G = (r.grp || {})[c] || {}; set(c, (r.units[c] || []).filter(u => G[u] === g), true); });
   $('main').querySelectorAll('[data-upto]').forEach(b => b.onclick = () => { const [c, i] = b.dataset.upto.split('|'); set(c, (r.units[c] || []).slice(0, Number(i) + 1), true); });
 }
 
@@ -493,7 +496,8 @@ function quesView(r) {
 /* 2022 개정 교육과정 성취기준 (과목별) — 서버 Code.gs의 STD와 같은 목록 */
 const STD22 = (() => {
   const m = {}, add = (c, pre, spec) => { m[c] = m[c] || []; spec.forEach(([u, n]) => { for (let i = 1; i <= n; i++) m[c].push(pre + u + '-' + ('0' + i).slice(-2)); }); };
-  add('통합과학', '10통과', [['1-02', 6]]); m['통합과학'].push('10통과2-01-03', '10통과2-01-04', '10통과2-01-05');
+  add('통합과학1', '10통과1', [['-01', 4], ['-02', 6], ['-03', 6]]);
+  add('통합과학2', '10통과2', [['-01', 5], ['-02', 6], ['-03', 4]]);
   add('화학', '12화학', [['01', 3], ['02', 4], ['03', 4], ['04', 4]]);
   add('화학 반응의 세계', '12반응', [['01', 5], ['02', 5], ['03', 4]]);
   add('물질과 에너지', '12물에', [['01', 4], ['02', 3], ['03', 3], ['04', 4]]);
@@ -502,7 +506,7 @@ const STD22 = (() => {
 function quesForm(q, r) {
   const f = q || { u: '', lv: '중', s: '', raw: '', e: '', h: '', zs: [], on: '', st: '초안', std: '' };
   const d = dialog(`<h2>${q ? '문항 수정 · ' + esc(q.id) : '새 문항 · ' + esc(CODE[qCourse] + ' ' + qCourse)}</h2>
-    <label class="l" for="qu">단원</label><input class="f" id="qu" value="${esc(f.u)}" list="ulist"><datalist id="ulist">${[...new Set(r.list.map(x => x.u))].map(u => `<option value="${esc(u)}">`).join('')}</datalist>
+    <label class="l" for="qu">단원</label><input class="f" id="qu" value="${esc(f.u)}" list="ulist"><datalist id="ulist">${[...new Set((r.units || []).map(x => x.u).concat(r.list.map(x => x.u)))].map(u => `<option value="${esc(u)}">`).join('')}</datalist>
     <label class="l" for="qstd">2022 성취기준 <span class="note">(필수 · 과목 범위 확인 후 코드 입력, 여러 개면 쉼표)</span></label><input class="f" id="qstd" value="${esc(f.std || '')}" list="stdlist" placeholder="예: [12화학03-02]"><datalist id="stdlist">${(STD22[qCourse] || []).map(c => `<option value="[${c}]">`).join('')}</datalist>
     <label class="l">난이도</label><div class="tog" id="qlv">${['하', '중', '상'].map(x => `<button type="button" data-v="${x}" aria-pressed="${(f.lv || '중') === x}">${x}</button>`).join('')}</div>
     <label class="l" for="qs">문제</label><textarea class="f" id="qs">${esc(f.s)}</textarea>
