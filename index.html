@@ -55,6 +55,7 @@ button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus
 .fb.ok{background:var(--tint);border:2px solid var(--o)}.fb.no{background:rgba(239,75,75,.1);border:2px solid var(--x)}
 .fb h2{font-size:22px;margin-bottom:6px}.fb.ok h2{color:var(--o)}.fb.no h2{color:var(--x)}
 .fb p{margin:0 0 12px;word-break:keep-all}.fb .mine{color:var(--soft);font-size:14px}
+.q{white-space:pre-line}.chs{display:flex;flex-direction:column;gap:8px;margin:12px 0}.chs button{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);font:inherit;font-size:16px;color:inherit;line-height:1.45}.chs button b{flex:none}.chs button.pick{border-color:#121a3a}.chs button.pick.ok{border-color:var(--o);background:#eaf7ef}.chs button.pick.no{border-color:var(--x);background:#fdeceb}.chs button:disabled{opacity:1}
 .rx{display:flex;align-items:center;gap:12px;margin-bottom:10px}.tpc{flex:none}
 .rxp{position:relative;width:92px;height:92px;flex:none}
 .rxc{width:128px;height:166px;flex:none;overflow:visible}
@@ -482,14 +483,16 @@ async function startWrong() {
   } catch (e) { fail(e); }
 }
 
+const CIRC = ['①', '②', '③', '④', '⑤', '⑥'];
+const mineText = (q, v) => q && q.ch && q.ch.length && /^\d$/.test(v) ? CIRC[v - 1] + ' ' + (q.ch[v - 1] || '') : v;
 function render() {
-  const q = run.list[run.i], f = run.fb, pos = run.offset + run.i;
+  const q = run.list[run.i], f = run.fb, pos = run.offset + run.i, mc = !!(q.ch && q.ch.length);
   let fb = '';
   if (f) {
     fb = f.dup
       ? `<div class="fb no"><h2>이미 오늘 푼 문항이에요</h2><p>정답: <b>${esc(f.a)}</b></p><button class="btn" id="nx">다음</button></div>`
       : `<div class="fb ${f.ok ? 'ok' : 'no'}">${reaction(f.ok, run.res.length)}<h2>${f.ok ? '정답이에요!' + (run.mode === '자유' ? '' : '<span class="xp">+10 XP</span>') : '아쉬워요'}</h2>
-        <p class="mine">내 답: ${esc(f.mine)}</p><p>정답: <b>${esc(f.a)}</b></p>${f.e ? `<p>${esc(f.e)}</p>` : ''}
+        <p class="mine">내 답: ${esc(mineText(q, f.mine))}</p><p>정답: <b>${esc(f.a)}</b></p>${f.e ? `<p>${esc(f.e)}</p>` : ''}
         <button class="btn" id="nx">${run.mode === '자유' || run.i + 1 < run.list.length ? '다음 문제' : '결과 보기'}</button>
         <div id="rp" style="margin-top:8px">${f.reported ? '<p class="note">신고가 접수됐어요. 고마워요!</p>' : '<button class="lnk" id="rpb" style="color:var(--soft)">문제나 정답에 오류가 있나요?</button>'}</div></div>`;
   }
@@ -498,12 +501,14 @@ function render() {
     <div class="meta"><span>${esc(run.title)}${run.mode === '오늘' ? ' · 오늘의 문항' : ''}</span><span>${free ? `${run.res.length + (f ? 0 : 1)}번째 · 정답 ${okN}` : `${pos + 1} / ${run.total}`}</span></div>
     <span class="unit">${esc(CODE[q.c] || '')} ${esc(q.c)} · ${esc(q.u)}</span>
     <p class="q">${esc(q.s)}</p>
-    <p class="hint">${q.h ? '답 형식: ' + esc(q.h) : '&nbsp;'}</p>
-    <form class="ansrow" id="af"><input id="ai" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="답 입력" placeholder="답을 입력하세요" ${f ? 'disabled' : ''} value="${f ? esc(f.mine) : ''}"><button id="ab" ${f ? 'disabled' : ''}>제출</button></form>
+    ${mc ? `<div class="chs" id="chs">${q.ch.map((c, i) => `<button type="button" data-n="${i + 1}" class="${f && f.mine === String(i + 1) ? (f.ok ? 'pick ok' : 'pick no') : ''}" ${f ? 'disabled' : ''}><b>${CIRC[i]}</b>${esc(c)}</button>`).join('')}</div><input id="ai" type="hidden"><button id="ab" hidden></button>`
+    : `<p class="hint">${q.h ? '답 형식: ' + esc(q.h) : '&nbsp;'}</p>
+    <form class="ansrow" id="af"><input id="ai" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="답 입력" placeholder="답을 입력하세요" ${f ? 'disabled' : ''} value="${f ? esc(f.mine) : ''}"><button id="ab" ${f ? 'disabled' : ''}>제출</button></form>`}
     ${fb}
-    <p class="note" style="text-align:center">띄어쓰기와 대소문자는 채점에 영향이 없어요. <button class="lnk" id="hm">그만 풀고 홈으로</button></p>`;
+    <p class="note" style="text-align:center">${mc ? '' : '띄어쓰기와 대소문자는 채점에 영향이 없어요.'} <button class="lnk" id="hm">그만 풀고 홈으로</button></p>`;
   $('hm').onclick = reload;
-  if (!f) { const inp = $('ai'); setTimeout(() => inp.focus(), 50); $('af').onsubmit = e => { e.preventDefault(); submit(); }; }
+  if (!f && mc) $('chs').querySelectorAll('button').forEach(b => b.onclick = () => { $('ai').value = b.dataset.n; $('chs').querySelectorAll('button').forEach(x => { x.disabled = true; x.classList.toggle('pick', x === b); }); submit(); });
+  else if (!f) { const inp = $('ai'); setTimeout(() => inp.focus(), 50); $('af').onsubmit = e => { e.preventDefault(); submit(); }; }
   else {
     $('nx').onclick = next;
     if ($('rpb')) $('rpb').onclick = () => {
@@ -541,7 +546,8 @@ async function submit() {
   } catch (e) {
     $('ab').disabled = false; $('ab').textContent = '제출'; $('ai').disabled = false;
     if (AUTH.test(e.message)) return fail(e);
-    const p = document.createElement('p'); p.className = 'err'; p.textContent = e.message + ' 다시 제출해 주세요.'; $('af').after(p);
+    if ($('chs')) $('chs').querySelectorAll('button').forEach(x => { x.disabled = false; x.classList.remove('pick'); });
+    const p = document.createElement('p'); p.className = 'err'; p.textContent = e.message + ' 다시 제출해 주세요.'; ($('af') || $('chs')).after(p);
   }
 }
 
@@ -557,7 +563,7 @@ function finish() {
     <div class="big score">${ok} / ${n}</div>
     <p>${ok === n ? '완벽해요!' : ok >= n * 0.7 ? '잘했어요. 틀린 문제는 오답 연습에서 다시 만나요.' : '해설을 읽고 오답 연습으로 다시 풀어 봐요.'}</p>
     <button class="btn blue" id="bk">오늘의 문항으로 돌아가기</button>
-    ${wr.length ? '<h2 style="font-size:20px;margin-top:22px">이번에 틀린 문제</h2><ul class="wl">' + wr.map(r => `<li>${esc(r.q.s)}<span>내 답: ${esc(r.mine)} · 정답: <b>${esc(r.a)}</b></span><span>${esc(r.e)}</span></li>`).join('') + '</ul>' : ''}`;
+    ${wr.length ? '<h2 style="font-size:20px;margin-top:22px">이번에 틀린 문제</h2><ul class="wl">' + wr.map(r => `<li>${esc(r.q.s)}<span>내 답: ${esc(mineText(r.q, r.mine))} · 정답: <b>${esc(r.a)}</b></span><span>${esc(r.e)}</span></li>`).join('') + '</ul>' : ''}`;
   $('bk').onclick = reload;
   run = null;
 }
