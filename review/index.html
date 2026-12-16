@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3fbf">
+<meta name="robots" content="noindex">
+<title>TakePick 문항 검토</title>
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<script>window.TAKEPICK = { API_URL: 'https://script.google.com/macros/s/AKfycbxzb8uPM0ZOInlEGSBoAuKy2FrPy8bRh29FqrxFb_d-ejxEjvcOdp71800iFH-YKjWjQw/exec' };</script>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6ff;--band:#1f3fbf;--card:#fff;--ink:#121a3a;--soft:#5b6385;--line:#dfe3f3;--o:#2f7cf6;--x:#e5484d;--acc:#ffcf33;--tint:#eef1ff;--ok:#1a9e5a;--okbg:#dff5e8;--miss:#fde3e3;--warnbg:#fff1d6;--warnfg:#9a5b00}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1130;--band:#16245e;--card:#141c45;--ink:#eef1ff;--soft:#a7b0d8;--line:#26306a;--tint:#1e2860;--okbg:#16372a;--miss:#4a1d2a;--warnbg:#4a3a12;--warnfg:#ffcf7a}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif}
+h1,h2{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.15;margin:0}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hide{display:none!important}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.top{background:var(--band);color:#fff;padding:18px 0 70px}
+.top .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top h1{font-size:28px}.top p{margin:4px 0 0;opacity:.85;font-size:14px}
+.top .lo{border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;border-radius:10px;min-height:38px;padding:0 12px;font-size:14px}
+main{margin-top:-52px;padding-bottom:40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 12px 30px rgba(15,30,100,.12);margin-bottom:14px}
+.card h2{font-size:22px}
+.lab{color:var(--soft);font-size:14px;margin:4px 0 12px}
+.f{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
+textarea.f{min-height:80px;resize:vertical}
+.btn{border:0;border-radius:12px;min-height:48px;padding:0 18px;background:var(--o);color:#fff;font-weight:900}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.btn.ok{background:var(--ok)}.btn.red{background:var(--x)}
+.btn.sm{min-height:38px;padding:0 12px;font-size:14px}
+.btn.w{width:100%}
+.btn:disabled{opacity:.5}
+.err{color:var(--x);font-weight:700;min-height:1.4em;margin:8px 0 0}
+.note{color:var(--soft);font-size:14px}
+.msg{color:var(--soft);text-align:center;padding:24px 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.stats div{background:rgba(255,255,255,.12);border-radius:14px;padding:10px;text-align:center}
+.stats b{display:block;font-family:"Black Han Sans";font-weight:400;font-size:26px;line-height:1.1}.stats span{font-size:13px;opacity:.85}
+.course{margin-top:6px}
+.course>.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:2px solid var(--line)}
+.unit{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:12px 2px;min-height:52px}
+.unit .cnt{flex:none;border-radius:999px;padding:2px 12px;font-weight:900;font-size:14px;background:var(--tint);color:var(--o)}
+.unit.zero{opacity:.55}.unit.zero .cnt{background:var(--okbg);color:var(--ok)}
+.meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--soft)}
+.tag{display:inline-block;border-radius:7px;padding:0 8px;font-weight:900;font-size:12px}
+.lv-하{background:var(--okbg);color:var(--ok)}.lv-중{background:var(--tint);color:var(--o)}.lv-상{background:var(--miss);color:var(--x)}
+.q{font-size:18px;font-weight:700;white-space:pre-line;word-break:keep-all;margin:12px 0}
+.chs{display:grid;gap:8px;margin:6px 0 12px}
+.chs button{display:flex;gap:10px;align-items:flex-start;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;min-height:48px;word-break:keep-all}
+.chs button i{font-style:normal;font-weight:900;color:var(--o);flex:none}
+.chs button[aria-pressed=true]{border-color:var(--o);background:var(--tint)}
+.chs.done button{cursor:default}
+.chs.done button.ans{border-color:var(--ok);background:var(--okbg)}
+.chs.done button.mine:not(.ans){border-color:var(--x);background:var(--miss)}
+.res{border-radius:14px;padding:12px 14px;margin:10px 0;font-weight:700}
+.res.ok{background:var(--okbg);color:var(--ok)}.res.no{background:var(--miss);color:var(--x)}
+.res small{display:block;font-weight:500;color:var(--ink);margin-top:2px}
+.box{background:var(--tint);border-radius:14px;padding:12px 14px;margin-top:10px;word-break:keep-all}
+.box b{color:var(--o)}
+.box small{display:block;color:var(--soft);font-size:13px}
+.check{font-size:13px;color:var(--soft);margin:12px 0 6px;padding-left:18px}
+.check li{margin:2px 0}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chips button{border:2px solid var(--line);background:var(--card);border-radius:999px;min-height:38px;padding:0 12px;font-size:14px;font-weight:700}
+.chips button[aria-pressed=true]{border-color:var(--x);background:var(--miss);color:var(--x)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#323232;color:#fff;border-radius:10px;padding:12px 18px;font-size:14px;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="row"><div><h1>TakePick 문항 검토</h1><p id="sub">조교 전용</p></div><button class="lo hide" id="lo">로그아웃</button></div>
+  <div class="stats hide" id="stats"></div>
+</div></header>
+<main class="wrap" id="main"><section class="card"><p class="msg">불러오는 중…</p></section></main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const CFG = window.TAKEPICK || {};
+const call = (fn, ...a) => (window.google && google.script && google.script.run)
+  ? new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => no(e && e.message ? e : new Error(String(e))))[fn](...a))
+  : fetch(CFG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: a }) })
+      .then(r => r.json(), () => { throw new Error('인터넷 연결을 확인해 주세요.'); })
+      .then(j => { if (!j.ok) throw new Error(j.error || '잠시 후 다시 해 주세요.'); return j.data; });
+const CIRC = ['①', '②', '③', '④', '⑤', '⑥'];
+let code = store.get('tp.ta'), H = null, cur = null, skip = [];
+let tt;
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
+function busy(on) { document.querySelectorAll('#main button').forEach(b => { b.disabled = on; }); }
+function fail(e) {
+  if (/조교 코드|사용할 수 없는/.test(e.message)) { store.del('tp.ta'); code = null; return login(e.message); }
+  $('main').innerHTML = `<section class="card"><p class="err">${esc(e.message)}</p><button class="btn" id="rt">처음으로</button></section>`;
+  $('rt').onclick = home;
+}
+
+/* ---------- 로그인 ---------- */
+function login(err) {
+  $('lo').classList.add('hide'); $('stats').classList.add('hide'); $('sub').textContent = '조교 전용';
+  $('main').innerHTML = `<section class="card"><h2>조교 코드</h2><p class="lab">선생님께 받은 코드를 넣어 주세요. 이 기기에서는 로그인이 유지돼요.</p>
+    <form id="lf"><input class="f" id="tc" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: TA7K2Q9M"><div style="height:12px"></div><button class="btn w">들어가기</button><p class="err">${esc(err || '')}</p></form></section>`;
+  $('lf').onsubmit = async e => {
+    e.preventDefault();
+    code = $('tc').value.trim().toUpperCase();
+    busy(true);
+    try { H = await call('taHome', code); store.set('tp.ta', code); showHome(); }
+    catch (er) { code = null; login(er.message); }
+  };
+}
+
+/* ---------- 홈: 담당 단원 ---------- */
+async function home() {
+  $('main').innerHTML = '<section class="card"><p class="msg">불러오는 중…</p></section>';
+  try { H = await call('taHome', code); showHome(); } catch (e) { fail(e); }
+}
+function showHome() {
+  $('lo').classList.remove('hide');
+  $('sub').textContent = `${H.name} 조교님`;
+  const left = H.courses.reduce((a, c) => a + c.left, 0);
+  $('stats').classList.remove('hide');
+  $('stats').innerHTML = [[left, '남은 문항'], [H.today, '오늘 검토'], [H.done, '지금까지']].map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  $('main').innerHTML = `<section class="card"><h2>검토할 단원</h2>
+    <p class="lab">단원을 누르면 한 문항씩 나와요. <b>정답을 보기 전에 먼저 직접 풀어 주세요.</b> 그다음 정답·해설을 보고 통과 또는 수정 필요를 골라요.</p>
+    ${H.courses.map(c => `<div class="course"><div class="hd"><b>${esc(c.code)} ${esc(c.c)}</b>${c.left ? `<button class="btn sm" data-all="${esc(c.c)}">과목 전체 ${c.left}</button>` : '<span class="note">다 했어요 ✓</span>'}</div>
+      ${c.units.map(u => `<button class="unit${u.left ? '' : ' zero'}" data-c="${esc(c.c)}" data-u="${esc(u.u)}"${u.left ? '' : ' disabled'}><span>${esc(u.u)}</span><span class="cnt">${u.left ? u.left + '문항' : '완료'}</span></button>`).join('')}</div>`).join('') || '<p class="msg">지금 검토할 초안 문항이 없어요. 👍</p>'}
+  </section>
+  <section class="card"><h2>검토 기준</h2><ul class="check" style="font-size:14px;color:var(--ink)">
+    <li><b>정답</b>: 내가 푼 답과 같은가? 다르면 정답이 틀렸는지, 내 답도 맞는 표기인지 확인</li>
+    <li><b>해설</b>: 틀린 내용이나 빠진 단계가 없는가?</li>
+    <li><b>교육과정</b>: 표시된 2022 성취기준 범위 안의 내용인가?</li>
+    <li><b>문제</b>: 답이 두 개로 읽히거나 조건이 빠지지 않았는가? 오타는?</li>
+    <li><b>난이도</b>: 하·중·상 표시가 맞는가?</li></ul></section>`;
+  $('main').querySelectorAll('[data-u]').forEach(b => b.onclick = () => start(b.dataset.c, b.dataset.u));
+  $('main').querySelectorAll('[data-all]').forEach(b => b.onclick = () => start(b.dataset.all, ''));
+}
+
+/* ---------- 한 문항 검토 ---------- */
+async function start(c, u) {
+  skip = [];
+  cur = { c: c, u: u };
+  $('stats').classList.add('hide');
+  $('main').innerHTML = '<section class="card"><p class="msg">불러오는 중…</p></section>';
+  try { show(await call('taNext', code, c, u, skip)); } catch (e) { fail(e); }
+}
+function show(r) {
+  window.scrollTo({ top: 0 });
+  if (!r.q) {
+    $('main').innerHTML = `<section class="card"><h2>${esc(cur.u || cur.c)} 검토 끝! 🎉</h2><p class="lab">${skip.length ? `건너뛴 ${skip.length}문항은 다음에 다시 나와요.` : '이 범위의 문항을 모두 검토했어요.'}</p><button class="btn w" id="bk">단원 목록으로</button></section>`;
+    $('bk').onclick = home; return;
+  }
+  const q = r.q, mc = !!(q.ch && q.ch.length);
+  cur.q = q; cur.left = r.left; cur.pick = '';
+  $('main').innerHTML = `<section class="card">
+    <div class="bar"><button class="btn sm ghost" id="bk">← 목록</button><span class="note">남은 ${r.left}문항</span></div>
+    <div class="meta"><b>${esc(q.id)}</b> · ${esc(q.c)} · ${esc(q.u)} <span class="tag lv-${esc(q.lv)}">${esc(q.lv)}</span>${q.need > 1 ? `<span class="note">· 2명 교차 검토 (${q.got + 1}번째)</span>` : ''}</div>
+    <div class="q">${esc(q.s)}</div>
+    ${mc ? `<div class="chs" id="chs">${q.ch.map((c, i) => `<button type="button" data-n="${i + 1}" aria-pressed="false"><i>${CIRC[i]}</i><span>${esc(c)}</span></button>`).join('')}</div>`
+      : `<input class="f" id="ai" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(q.h ? '답 형식: ' + q.h : '내가 푼 답')}" enterkeyhint="done">`}
+    <div id="solve" style="margin-top:12px"><button class="btn w" id="sb"${mc ? ' disabled' : ''}>풀었어요 · 정답 보기</button>
+      <button class="btn ghost w" id="sk" style="margin-top:8px">건너뛰기</button></div>
+    <div id="after"></div></section>`;
+  $('bk').onclick = home;
+  $('sk').onclick = async () => { skip.push(q.id); busy(true); try { show(await call('taNext', code, cur.c, cur.u, skip)); } catch (e) { fail(e); } };
+  if (mc) $('chs').querySelectorAll('button').forEach(b => b.onclick = () => {
+    if ($('chs').classList.contains('done')) return;
+    cur.pick = b.dataset.n; $('chs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('sb').disabled = false;
+  });
+  else { $('ai').focus(); $('ai').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('sb').click(); } }; }
+  $('sb').onclick = check;
+}
+async function check() {
+  const q = cur.q, mc = !!(q.ch && q.ch.length);
+  const input = mc ? cur.pick : $('ai').value.trim();
+  if (!input) { toast('먼저 직접 풀어서 답을 적어 주세요.'); return; }
+  cur.input = input; busy(true);
+  let r;
+  try { r = await call('taCheck', code, q.c, q.id, input); } catch (e) { busy(false); toast(e.message); return; }
+  busy(false);
+  if (r.ver !== q.ver) { toast('방금 선생님이 이 문항을 고쳤어요. 다시 불러올게요.'); return start(cur.c, cur.u); }
+  $('solve').classList.add('hide');
+  if (mc) { const c = $('chs'); c.classList.add('done'); c.querySelectorAll('button').forEach(b => { b.disabled = false; if (b.dataset.n === input) b.classList.add('mine'); if (r.a.split(' / ').some(a => a.indexOf(CIRC[Number(b.dataset.n) - 1]) === 0)) b.classList.add('ans'); }); }
+  else $('ai').readOnly = true;
+  const mine = mc ? CIRC[Number(input) - 1] + ' ' + q.ch[Number(input) - 1] : input;
+  $('after').innerHTML = `<div class="res ${r.match ? 'ok' : 'no'}">${r.match ? '✓ 내 답과 정답이 같아요' : '⚠ 내 답과 정답이 달라요'}
+      <small>${r.match ? '해설·범위·표현만 확인하면 돼요.' : '정답이 틀렸는지, 내 답도 맞는 표기인지 꼭 확인해 주세요.'}</small></div>
+    <div class="box"><small>내 답</small>${esc(mine)}</div>
+    <div class="box"><small>저장된 정답</small><b>${esc(r.a)}</b>${r.h ? `<small style="margin-top:4px">답 형식 안내: ${esc(r.h)}</small>` : ''}</div>
+    <div class="box"><small>해설</small>${esc(r.e) || '<span style="color:var(--x)">해설 없음</span>'}</div>
+    <div class="box"><small>2022 성취기준</small>${esc(r.std) || '<span style="color:var(--x)">성취기준 없음</span>'}</div>
+    <div class="acts" id="acts"><button class="btn ok" id="pass">✓ 통과</button><button class="btn red" id="fix">✎ 수정 필요</button></div>
+    <div id="fixbox" class="hide"><p class="note" style="margin:14px 0 0">무엇이 문제인가요? (여러 개 선택)</p>
+      <div class="chips" id="why">${H.reasons.map(x => `<button type="button" aria-pressed="false">${esc(x)}</button>`).join('')}</div>
+      <textarea class="f" id="memo" placeholder="어떻게 고치면 좋을지 적어 주세요. 예: 정답에 'H2'도 추가 / ②도 정답이 될 수 있음"></textarea>
+      <p class="err" id="ferr"></p>
+      <div class="acts"><button class="btn ghost" id="fcn">취소</button><button class="btn red" id="fok">수정 필요로 저장</button></div></div>`;
+  if (!r.match) $('pass').textContent = '✓ 통과 (내가 틀렸어요)';
+  $('pass').onclick = () => save('통과', [], '');
+  $('fix').onclick = () => { $('acts').classList.add('hide'); $('fixbox').classList.remove('hide'); $('memo').focus(); };
+  $('fcn').onclick = () => { $('fixbox').classList.add('hide'); $('acts').classList.remove('hide'); };
+  $('why').querySelectorAll('button').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'));
+  $('fok').onclick = () => {
+    const why = [...$('why').querySelectorAll('[aria-pressed=true]')].map(b => b.textContent), memo = $('memo').value.trim();
+    if (!why.length && !memo) { $('ferr').textContent = '사유를 고르거나 메모를 남겨 주세요.'; return; }
+    save('수정 필요', why, memo);
+  };
+}
+async function save(verdict, why, memo) {
+  const q = cur.q; busy(true);
+  try {
+    const r = await call('taSave', code, q.c, q.id, q.ver, cur.input, verdict, why, memo, cur.u, skip);
+    toast(verdict === '통과' ? `통과로 저장했어요 · 남은 ${r.left}문항` : `수정 필요로 저장했어요 · 남은 ${r.left}문항`);
+    show(r);
+  } catch (e) {
+    busy(false);
+    if (/고쳤어요|이미 검토/.test(e.message)) { toast(e.message); return start(cur.c, cur.u); }
+    toast(e.message);
+  }
+}
+
+$('lo').onclick = () => { store.del('tp.ta'); code = null; login(); };
+(async () => {
+  if (!code) return login();
+  try { H = await call('taHome', code); showHome(); } catch (e) { fail(e); }
+})();
+}
+</script>
+</body>
+</html>
