@@ -113,6 +113,7 @@ td.nm b{font-size:16px}td.nm small{display:block;color:var(--soft);font-size:13p
 .dlg .card{max-width:520px;width:100%;max-height:90vh;overflow:auto}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#323232;color:#fff;border-radius:10px;padding:12px 18px;font-size:14px;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60}
 .toast.on{opacity:1}
+.qimg{display:block;width:100%;height:auto;margin:8px 0;background:#fff;border-radius:8px}.chs .qimg{margin:2px 0}
 </style>
 </head>
 <body>
@@ -130,6 +131,9 @@ td.nm b{font-size:16px}td.nm small{display:block;color:var(--soft);font-size:13p
 {
 const $ = id => document.getElementById(id);
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
+const QIMG = 'https://takepick-tw.github.io/q/';
+const rich = t => esc(t).replace(/\[\[img:([a-z0-9]+)(?::(\d+))?\]\]/g, (m, id, w) => `<img class="qimg" src="${QIMG}${id}.webp" alt="문항 그림" loading="lazy" style="max-width:min(100%,${w ? Math.round(w * 1.9) : 640}px)">`);
+const plainImg = t => String(t == null ? '' : t).replace(/\[\[img:[^\]]+\]\]/g, '[그림]');
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
@@ -488,7 +492,7 @@ function quesView(r) {
     <div class="tog" id="qf" style="margin-top:8px">${['초안', '조교 통과', '수정 필요', '검토완료', '보류', '사용중지', '전체'].map(x => `<button data-f="${x}" aria-pressed="${x === qFilter}">${x} ${x === '전체' ? r.list.length : FL[x] ? r.list.filter(FL[x]).length : cnt(x)}</button>`).join('')}</div>
     ${nOk && (qFilter === '초안' || qFilter === '조교 통과') ? `<div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>조교가 통과시킨 문항 <b>${nOk}개</b>를 한 번에 검토완료로 바꿀 수 있어요.</span><button class="btn sm ok" id="taok">조교 통과 ${nOk}문항 승인</button></div>` : ''}
     ${list.map(q => `<div class="item" id="q-${esc(q.id)}"><div class="hdr"><div><span class="bd st-${esc(q.st)}">${esc(q.st)}</span> <b>${esc(q.id || '(ID 대기)')}</b><span class="lv lv-${esc(q.lv)}">${esc(q.lv)}</span> <span class="note">${esc(q.u)}</span> ${q.std ? `<span class="bd std">${esc(q.std)}</span>` : '<span class="bd std no">성취기준 없음</span>'}</div><span class="note">${q.n ? `${q.n}회 · 정답률 ${q.acc}%` : '아직 안 풀림'}${q.zs.length ? ' · 시즌: ' + esc(q.zs.join(', ')) : ''}${q.on ? ' · 출제일 ' + esc(q.on) : ''}</span></div>${q.src ? `<div class="note">출처 · ${esc(q.src)}</div>` : ''}
-      <div class="q" style="white-space:pre-line">${esc(q.s)}</div>${q.ch && q.ch.length ? `<ol class="note" style="margin:4px 0 4px 18px">${q.ch.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}<div class="a">${q.ch && q.ch.length ? '객관식 · ' : ''}정답 <b>${esc(q.raw.split('|').map(x => x.trim()).join(' | '))}</b>${q.h ? ` <span class="note">· 답 형식: ${esc(q.h)}</span>` : ''}</div>
+      <div class="q" style="white-space:pre-line">${rich(q.s)}</div>${q.ch && q.ch.length ? `<ol class="note" style="margin:4px 0 4px 18px">${q.ch.map(c => `<li>${rich(c)}</li>`).join('')}</ol>` : ''}<div class="a">${q.ch && q.ch.length ? '객관식 · ' : ''}정답 <b>${esc(q.raw.split('|').map(x => x.trim()).join(' | '))}</b>${q.h ? ` <span class="note">· 답 형식: ${esc(q.h)}</span>` : ''}</div>
       <div class="e">${esc(q.e) || '<span style="color:var(--x)">해설 없음</span>'}</div>
       ${q.chk ? `<div class="chk ${q.chk.indexOf('⚠') === 0 ? 'w' : 'g'}">${esc(q.chk)}</div>` : ''}
       ${q.st === '보류' && q.by ? `<div class="chk w">📝 ${esc(q.by)}</div>` : ''}

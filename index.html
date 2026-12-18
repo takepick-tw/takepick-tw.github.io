@@ -146,6 +146,7 @@ body{padding-top:env(safe-area-inset-top)}
 .setup h3{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:19px;margin:0 0 6px}
 .setup ol{margin:6px 0 0;padding-left:20px;font-size:15px}.setup li{margin:3px 0}
 .setup .btn{margin-top:10px}
+.qimg{display:block;width:100%;height:auto;margin:8px 0;background:#fff;border-radius:8px}.chs .qimg{margin:2px 0}
 </style>
 </head>
 <body>
@@ -183,6 +184,9 @@ const CODE = {}; COURSES.forEach(c => { CODE[c[1]] = c[0]; });
 const CODE_NAME = {}; COURSES.forEach(c => { CODE_NAME[c[0]] = c[1]; });
 const $ = id => document.getElementById(id);
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
+const QIMG = 'https://takepick-tw.github.io/q/';
+const rich = t => esc(t).replace(/\[\[img:([a-z0-9]+)(?::(\d+))?\]\]/g, (m, id, w) => `<img class="qimg" src="${QIMG}${id}.webp" alt="문항 그림" loading="lazy" style="max-width:min(100%,${w ? Math.round(w * 1.9) : 640}px)">`);
+const plainImg = t => String(t == null ? '' : t).replace(/\[\[img:[^\]]+\]\]/g, '[그림]');
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
@@ -488,7 +492,7 @@ async function startWrong() {
 }
 
 const CIRC = ['①', '②', '③', '④', '⑤', '⑥'];
-const mineText = (q, v) => q && q.ch && q.ch.length && /^\d$/.test(v) ? CIRC[v - 1] + ' ' + (q.ch[v - 1] || '') : v;
+const mineText = (q, v) => q && q.ch && q.ch.length && /^\d$/.test(v) ? CIRC[v - 1] + ' ' + plainImg(q.ch[v - 1] || '') : v;
 function render() {
   const q = run.list[run.i], f = run.fb, pos = run.offset + run.i, mc = !!(q.ch && q.ch.length);
   let fb = '';
@@ -504,8 +508,8 @@ function render() {
   $('card').innerHTML = (free ? '' : `<div class="bar"><i style="width:${(pos + (f ? 1 : 0)) / run.total * 100}%"></i></div>`) + `
     <div class="meta"><span>${esc(run.title)}${run.mode === '오늘' ? ' · 오늘의 문항' : ''}</span><span>${free ? `${run.res.length + (f ? 0 : 1)}번째 · 정답 ${okN}` : `${pos + 1} / ${run.total}`}</span></div>
     <span class="unit">${esc(CODE[q.c] || '')} ${esc(q.c)} · ${esc(q.u)}</span>
-    <p class="q">${esc(q.s)}</p>
-    ${mc ? `<div class="chs" id="chs">${q.ch.map((c, i) => `<button type="button" data-n="${i + 1}" class="${f && f.mine === String(i + 1) ? (f.ok ? 'pick ok' : 'pick no') : ''}" ${f ? 'disabled' : ''}><b>${CIRC[i]}</b>${esc(c)}</button>`).join('')}</div><input id="ai" type="hidden"><button id="ab" hidden></button>`
+    <div class="q">${rich(q.s)}</div>
+    ${mc ? `<div class="chs" id="chs">${q.ch.map((c, i) => `<button type="button" data-n="${i + 1}" class="${f && f.mine === String(i + 1) ? (f.ok ? 'pick ok' : 'pick no') : ''}" ${f ? 'disabled' : ''}><b>${CIRC[i]}</b><span>${rich(c)}</span></button>`).join('')}</div><input id="ai" type="hidden"><button id="ab" hidden></button>`
     : `<p class="hint">${q.h ? '답 형식: ' + esc(q.h) : '&nbsp;'}</p>
     <form class="ansrow" id="af"><input id="ai" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="답 입력" placeholder="답을 입력하세요" ${f ? 'disabled' : ''} value="${f ? esc(f.mine) : ''}"><button id="ab" ${f ? 'disabled' : ''}>제출</button></form>`}
     ${fb}
@@ -567,7 +571,7 @@ function finish() {
     <div class="big score">${ok} / ${n}</div>
     <p>${ok === n ? '완벽해요!' : ok >= n * 0.7 ? '잘했어요. 틀린 문제는 오답 연습에서 다시 만나요.' : '해설을 읽고 오답 연습으로 다시 풀어 봐요.'}</p>
     <button class="btn blue" id="bk">오늘의 문항으로 돌아가기</button>
-    ${wr.length ? '<h2 style="font-size:20px;margin-top:22px">이번에 틀린 문제</h2><ul class="wl">' + wr.map(r => `<li>${esc(r.q.s)}<span>내 답: ${esc(mineText(r.q, r.mine))} · 정답: <b>${esc(r.a)}</b></span><span>${esc(r.e)}</span></li>`).join('') + '</ul>' : ''}`;
+    ${wr.length ? '<h2 style="font-size:20px;margin-top:22px">이번에 틀린 문제</h2><ul class="wl">' + wr.map(r => `<li>${rich(r.q.s)}<span>내 답: ${esc(mineText(r.q, r.mine))} · 정답: <b>${esc(r.a)}</b></span><span>${esc(r.e)}</span></li>`).join('') + '</ul>' : ''}`;
   $('bk').onclick = reload;
   run = null;
 }

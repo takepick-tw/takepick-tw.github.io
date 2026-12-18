@@ -74,6 +74,7 @@ textarea.f{min-height:80px;resize:vertical}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#323232;color:#fff;border-radius:10px;padding:12px 18px;font-size:14px;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.qimg{display:block;width:100%;height:auto;margin:8px 0;background:#fff;border-radius:8px}.chs .qimg{margin:2px 0}
 </style>
 </head>
 <body>
@@ -87,6 +88,9 @@ textarea.f{min-height:80px;resize:vertical}
 {
 const $ = id => document.getElementById(id);
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
+const QIMG = 'https://takepick-tw.github.io/q/';
+const rich = t => esc(t).replace(/\[\[img:([a-z0-9]+)(?::(\d+))?\]\]/g, (m, id, w) => `<img class="qimg" src="${QIMG}${id}.webp" alt="문항 그림" loading="lazy" style="max-width:min(100%,${w ? Math.round(w * 1.9) : 640}px)">`);
+const plainImg = t => String(t == null ? '' : t).replace(/\[\[img:[^\]]+\]\]/g, '[그림]');
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
@@ -168,8 +172,8 @@ function show(r) {
   $('main').innerHTML = `<section class="card">
     <div class="bar"><button class="btn sm ghost" id="bk">← 목록</button><span class="note">남은 ${r.left}문항</span></div>
     <div class="meta"><b>${esc(q.id)}</b> · ${esc(q.c)} · ${esc(q.u)} <span class="tag lv-${esc(q.lv)}">${esc(q.lv)}</span>${q.need > 1 ? `<span class="note">· 2명 교차 검토 (${q.got + 1}번째)</span>` : ''}</div>
-    <div class="q">${esc(q.s)}</div>
-    ${mc ? `<div class="chs" id="chs">${q.ch.map((c, i) => `<button type="button" data-n="${i + 1}" aria-pressed="false"><i>${CIRC[i]}</i><span>${esc(c)}</span></button>`).join('')}</div>`
+    <div class="q">${rich(q.s)}</div>
+    ${mc ? `<div class="chs" id="chs">${q.ch.map((c, i) => `<button type="button" data-n="${i + 1}" aria-pressed="false"><i>${CIRC[i]}</i><span>${rich(c)}</span></button>`).join('')}</div>`
       : `<input class="f" id="ai" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(q.h ? '답 형식: ' + q.h : '내가 푼 답')}" enterkeyhint="done">`}
     <div id="solve" style="margin-top:12px"><button class="btn w" id="sb"${mc ? ' disabled' : ''}>풀었어요 · 정답 보기</button>
       <button class="btn ghost w" id="sk" style="margin-top:8px">건너뛰기</button></div>
@@ -195,7 +199,7 @@ async function check() {
   $('solve').classList.add('hide');
   if (mc) { const c = $('chs'); c.classList.add('done'); c.querySelectorAll('button').forEach(b => { b.disabled = false; if (b.dataset.n === input) b.classList.add('mine'); if (r.a.split(' / ').some(a => a.indexOf(CIRC[Number(b.dataset.n) - 1]) === 0)) b.classList.add('ans'); }); }
   else $('ai').readOnly = true;
-  const mine = mc ? CIRC[Number(input) - 1] + ' ' + q.ch[Number(input) - 1] : input;
+  const mine = mc ? CIRC[Number(input) - 1] + ' ' + plainImg(q.ch[Number(input) - 1]) : input;
   $('after').innerHTML = `<div class="res ${r.match ? 'ok' : 'no'}">${r.match ? '✓ 내 답과 정답이 같아요' : '⚠ 내 답과 정답이 달라요'}
       <small>${r.match ? '해설·범위·표현만 확인하면 돼요.' : '정답이 틀렸는지, 내 답도 맞는 표기인지 꼭 확인해 주세요.'}</small></div>
     <div class="box"><small>내 답</small>${esc(mine)}</div>
