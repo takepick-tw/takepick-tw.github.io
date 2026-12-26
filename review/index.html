@@ -138,7 +138,8 @@ function showHome() {
   const left = H.courses.reduce((a, c) => a + c.left, 0);
   $('stats').classList.remove('hide');
   $('stats').innerHTML = [[left, '남은 문항'], [H.today, '오늘 검토'], [H.done, '지금까지']].map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
-  $('main').innerHTML = `<section class="card"><h2>검토할 단원</h2>
+  const rep = H.reports == null ? '' : `<section class="card"><div class="hd" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>학생 오류 신고</h2>${H.reports ? `<button class="btn sm" id="rp">${H.reports}건 보기</button>` : '<span class="note">새 신고 없음 ✓</span>'}</div><p class="lab" style="margin:6px 0 0">학생이 앱에서 '문제나 정답에 오류가 있나요?'로 보낸 내용이에요. 확인하고 고칠 점은 문항 번호와 함께 선생님께 알려 주세요.</p></section>`;
+  $('main').innerHTML = rep + `<section class="card"><h2>검토할 단원</h2>
     <p class="lab">단원을 누르면 한 문항씩 나와요. <b>정답을 보기 전에 먼저 직접 풀어 주세요.</b> 그다음 정답·해설을 보고 통과 또는 수정 필요를 골라요.</p>
     ${H.courses.map(c => `<div class="course"><div class="hd"><b>${esc(c.code)} ${esc(c.c)}</b>${c.left ? `<button class="btn sm" data-all="${esc(c.c)}">과목 전체 ${c.left}</button>` : '<span class="note">다 했어요 ✓</span>'}</div>
       ${c.units.map(u => `<button class="unit${u.left ? '' : ' zero'}" data-c="${esc(c.c)}" data-u="${esc(u.u)}"${u.left ? '' : ' disabled'}><span>${esc(u.u)}</span><span class="cnt">${u.left ? u.left + '문항' : '완료'}</span></button>`).join('')}</div>`).join('') || '<p class="msg">지금 검토할 초안 문항이 없어요. 👍</p>'}
@@ -149,8 +150,28 @@ function showHome() {
     <li><b>교육과정</b>: 표시된 2022 성취기준 범위 안의 내용인가?</li>
     <li><b>문제</b>: 답이 두 개로 읽히거나 조건이 빠지지 않았는가? 오타는?</li>
     <li><b>난이도</b>: 하·중·상 표시가 맞는가?</li></ul></section>`;
+  if ($('rp')) $('rp').onclick = reports;
   $('main').querySelectorAll('[data-u]').forEach(b => b.onclick = () => start(b.dataset.c, b.dataset.u));
   $('main').querySelectorAll('[data-all]').forEach(b => b.onclick = () => start(b.dataset.all, ''));
+}
+
+/* ---------- 학생 오류 신고 (확인만) ---------- */
+async function reports() {
+  $('stats').classList.add('hide');
+  $('main').innerHTML = '<section class="card"><p class="msg">불러오는 중…</p></section>';
+  let L;
+  try { L = await call('taReports', code); } catch (e) { return fail(e); }
+  window.scrollTo({ top: 0 });
+  $('main').innerHTML = `<section class="card"><div class="bar"><button class="btn sm ghost" id="bk">← 목록</button><span class="note">처리 안 된 신고 ${L.length}건</span></div>
+    <p class="lab">문항을 직접 풀어 보고, 신고 내용이 맞으면 <b>문항 번호 · 무엇을 어떻게 고칠지</b>를 선생님께 알려 주세요. 여기서는 문항을 고칠 수 없어요.</p></section>`
+    + (L.length ? L.map(r => `<section class="card"><div class="meta"><b>${esc(r.id)}</b> · ${esc(r.c)}${r.u ? ' · ' + esc(r.u) : ''} <span class="note">· 신고 ${esc(r.t)}</span></div>
+      <div class="q" style="background:var(--warnbg);border-radius:10px;padding:10px 12px;margin:8px 0"><b>학생 신고</b><br>${esc(r.msg) || '(내용 없음)'}</div>
+      <div class="q">${rich(r.s)}</div>
+      ${r.ch ? `<div class="chs done">${r.ch.map((c, i) => `<button type="button" disabled><i>${CIRC[i]}</i><span>${rich(c)}</span></button>`).join('')}</div>` : ''}
+      <details style="margin-top:10px"><summary><b>저장된 정답·해설 보기</b> (먼저 풀어 본 뒤 여세요)</summary>
+        <p><b>정답</b> ${rich(r.a || '-')}</p><div class="lab">${rich(r.e || '')}</div>${r.std ? `<p class="note">${esc(r.std)}</p>` : ''}</details></section>`).join('')
+      : '<section class="card"><p class="msg">처리 안 된 신고가 없어요. 👍</p></section>');
+  $('bk').onclick = home;
 }
 
 /* ---------- 한 문항 검토 ---------- */
