@@ -7,6 +7,9 @@
 <meta name="robots" content="noindex">
 <title>TakePick 문항 검토</title>
 <link rel="icon" href="../icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script src="../staff-push.js"></script>
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <script>window.TAKEPICK = { API_URL: 'https://script.google.com/macros/s/AKfycbxzb8uPM0ZOInlEGSBoAuKy2FrPy8bRh29FqrxFb_d-ejxEjvcOdp71800iFH-YKjWjQw/exec' };</script>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -138,7 +141,7 @@ function showHome() {
   const left = H.courses.reduce((a, c) => a + c.left, 0);
   $('stats').classList.remove('hide');
   $('stats').innerHTML = [[left, '남은 문항'], [H.today, '오늘 검토'], [H.done, '지금까지']].map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
-  const rep = H.reports == null ? '' : `<section class="card"><div class="hd" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>학생 오류 신고</h2>${H.reports ? `<button class="btn sm" id="rp">${H.reports}건 보기</button>` : '<span class="note">새 신고 없음 ✓</span>'}</div><p class="lab" style="margin:6px 0 0">학생이 앱에서 '문제나 정답에 오류가 있나요?'로 보낸 내용이에요. 확인하고 고칠 점은 문항 번호와 함께 선생님께 알려 주세요.</p></section>`;
+  const rep = `<section class="card"><div class="hd" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>학생 오류 신고</h2>${H.reports == null ? '' : H.reports ? `<button class="btn sm" id="rp">${H.reports}건 보기</button>` : '<span class="note">새 신고 없음 ✓</span>'}</div><p class="lab" style="margin:6px 0 10px">학생이 앱에서 '문제나 정답에 오류가 있나요?'로 보낸 내용이에요. 확인하고 고칠 점은 문항 번호와 함께 선생님께 알려 주세요.</p><div id="sp" style="background:var(--tint);border-radius:12px;padding:10px 12px"></div></section>`;
   $('main').innerHTML = rep + `<section class="card"><h2>검토할 단원</h2>
     <p class="lab">단원을 누르면 한 문항씩 나와요. <b>정답을 보기 전에 먼저 직접 풀어 주세요.</b> 그다음 정답·해설을 보고 통과 또는 수정 필요를 골라요.</p>
     ${H.courses.map(c => `<div class="course"><div class="hd"><b>${esc(c.code)} ${esc(c.c)}</b>${c.left ? `<button class="btn sm" data-all="${esc(c.c)}">과목 전체 ${c.left}</button>` : '<span class="note">다 했어요 ✓</span>'}</div>
@@ -151,6 +154,7 @@ function showHome() {
     <li><b>문제</b>: 답이 두 개로 읽히거나 조건이 빠지지 않았는가? 오타는?</li>
     <li><b>난이도</b>: 하·중·상 표시가 맞는가?</li></ul></section>`;
   if ($('rp')) $('rp').onclick = reports;
+  if (window.TPStaffPush) TPStaffPush.render($('sp'), 'ta', code);
   $('main').querySelectorAll('[data-u]').forEach(b => b.onclick = () => start(b.dataset.c, b.dataset.u));
   $('main').querySelectorAll('[data-all]').forEach(b => b.onclick = () => start(b.dataset.all, ''));
 }

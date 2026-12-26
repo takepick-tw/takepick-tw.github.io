@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TakePick 관리">
 <link rel="manifest" href="manifest.json">
+<script src="../staff-push.js"></script>
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <script>window.TAKEPICK = { API_URL: 'https://script.google.com/macros/s/AKfycbxzb8uPM0ZOInlEGSBoAuKy2FrPy8bRh29FqrxFb_d-ejxEjvcOdp71800iFH-YKjWjQw/exec' };</script>
@@ -607,9 +608,11 @@ function taForm(t, r) {
 function repView(list) {
   if (D) D.reports = list;
   $('main').innerHTML = `<section class="card"><h2>학생 오류 신고</h2><p class="lab">확인하고 고쳤으면 '처리 완료'를 누르세요. 정답을 추가했다면 시트 메뉴 [정답 수정 후 다시 채점]으로 지난 기록도 고칠 수 있어요.</p>
+    <div class="box" id="sp" style="margin:0 0 12px"></div>
     ${list.map(r => `<div class="item"><div class="hdr"><b>${esc(r.id)} <span class="note">${esc(CODE[r.c] || '')} ${esc(r.c)}</span></b><span class="note">${esc(md(r.t))} · ${esc(r.who)}</span></div>
       <div class="q">${esc(r.s)}</div><div class="box">"${esc(r.msg)}"</div>
       <div class="acts"><button class="btn sm ghost" data-o="${esc(r.c)}|${esc(r.id)}">문항 열기</button><button class="btn sm ok" data-d="${r.row}">처리 완료</button></div></div>`).join('') || '<p class="msg">새 신고가 없어요. 👍</p>'}</section>`;
+  if (window.TPStaffPush) TPStaffPush.render($('sp'), 'teacher', 'teacher');
   $('main').querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { try { const l = await call('adminResolve', code, Number(b.dataset.d), ''); toast('처리 완료로 표시했어요.'); repView(l); nav(); } catch (e) { toast(e.message); } });
   $('main').querySelectorAll('[data-o]').forEach(b => b.onclick = async () => {
     const [c, id] = b.dataset.o.split('|'); qCourse = c; qFilter = '전체'; view = 'ques'; nav();
