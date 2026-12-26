@@ -177,8 +177,9 @@ function login(err) {
 function start() {
   $('nav').classList.remove('hide'); $('lo').classList.remove('hide');
   $('nav').querySelectorAll('button').forEach(b => b.onclick = () => go(b.dataset.v));
-  $('lo').onclick = () => { store.del('tp.admin'); code = null; login(); };
+  $('lo').onclick = () => { store.del('tp.admin'); code = null; Object.keys(CACHE).forEach(k => delete CACHE[k]); login(); };
   go('dash', true);
+  setTimeout(prefetch, 800);
 }
 function nav() {
   $('nav').querySelectorAll('button').forEach(b => {
@@ -188,21 +189,41 @@ function nav() {
   });
   $('kpis').classList.toggle('hide', view !== 'dash');
 }
+/* 화면 데이터 캐시: 한 번 본 탭은 바로 보여 주고, 새 데이터는 뒤에서 받아 바뀐 경우에만 다시 그림 */
+const CACHE = {};
+const ckey = v => v === 'ques' ? 'ques|' + qCourse : v;
+const FETCH = { prog: () => ['adminProgress', code], diff: () => ['adminDiff', code], season: () => ['adminSeasons', code], stud: () => ['adminStudents', code],
+  ques: () => ['adminQuestions', code, qCourse], rep: () => ['adminReports', code], ta: () => ['adminTas', code] };
+const RENDER = { prog: d => progView(d), diff: d => diffView(d), season: d => seasonView(d), stud: d => studView(d), ques: d => quesView(d), rep: d => repView(d), ta: d => taView(d) };
+function remember(d) { CACHE[ckey(view)] = { data: d, j: null }; }
+function fetchView(v) {
+  const k = ckey(v), e = CACHE[k];
+  if (e && e.p) return e.p;
+  const p = call(...FETCH[v]()).then(d => { CACHE[k] = { data: d, j: null }; return d; }, er => { if (CACHE[k] && CACHE[k].p === p) delete CACHE[k].p; throw er; });
+  CACHE[k] = Object.assign({}, e || {}, { p });
+  return p;
+}
 async function go(v, have) {
   view = v; nav();
-  if (v !== 'dash' || !have) $('main').innerHTML = '<section class="card"><p class="msg">불러오는 중…</p></section>';
+  if (v === 'dash') {
+    if (!have) $('main').innerHTML = '<section class="card"><p class="msg">불러오는 중…</p></section>';
+    try { if (!have) D = await call('adminDash', code, rangeSel); if (view === 'dash') dash(); nav(); window.scrollTo({ top: 0 }); } catch (e) { fail(e); }
+    return;
+  }
+  const k = ckey(v), hit = CACHE[k] && 'data' in CACHE[k] ? CACHE[k].data : null;
+  if (hit) { RENDER[v](hit); nav(); window.scrollTo({ top: 0 }); }
+  else $('main').innerHTML = '<section class="card"><p class="msg">불러오는 중…</p></section>';
   try {
-    if (v === 'dash') { if (!have) D = await call('adminDash', code, rangeSel); dash(); }
-    if (v === 'prog') progView(await call('adminProgress', code));
-    if (v === 'diff') diffView(await call('adminDiff', code));
-    if (v === 'season') seasonView(await call('adminSeasons', code));
-    if (v === 'stud') studView(await call('adminStudents', code));
-    if (v === 'ques') quesView(await call('adminQuestions', code, qCourse));
-    if (v === 'rep') repView(await call('adminReports', code));
-    if (v === 'ta') taView(await call('adminTas', code));
-    nav();
-    window.scrollTo({ top: 0 });
-  } catch (e) { fail(e); }
+    if (CACHE[k]) delete CACHE[k].p;
+    const d = await fetchView(v);
+    if (view !== v || ckey(v) !== k) return;
+    if (!hit) { RENDER[v](d); nav(); window.scrollTo({ top: 0 }); return; }
+    if (JSON.stringify(hit) !== JSON.stringify(d)) { const y = window.scrollY; RENDER[v](d); nav(); window.scrollTo({ top: y }); }
+  } catch (e) { if (!hit) fail(e); else toast('새 내용을 받지 못했어요. 잠시 뒤 다시 열어 주세요.'); }
+}
+/* 로그인 직후 자주 여는 탭을 미리 받아 둠 (서버도 미리 깨어남) */
+async function prefetch() {
+  for (const v of ['stud', 'rep', 'ques']) { if (!code) return; const k = ckey(v); if (CACHE[k] && ('data' in CACHE[k] || CACHE[k].p)) continue; try { await fetchView(v); } catch (e) {} }
 }
 
 /* ==================== 현황 ==================== */
@@ -327,6 +348,7 @@ function dash() {
 /* ==================== 진도 ==================== */
 let pCls = store.get('tp.pcls') || '';
 function progView(r) {
+  if (view === 'prog') remember(r);
   if (!r.classes.length) { $('main').innerHTML = '<section class="card"><h2>진도</h2><p class="msg">먼저 [학생] 메뉴에서 학생을 등록하세요. 학생의 \'학교·반\'이 진도를 함께 받는 반이 돼요.</p></section>'; return; }
   if (!r.classes.some(c => c.cls === pCls)) pCls = r.classes[0].cls;
   const C = r.classes.find(c => c.cls === pCls);
@@ -356,6 +378,7 @@ function progView(r) {
 
 /* ==================== 주간 난이도 ==================== */
 function diffView(r) {
+  if (view === 'diff') remember(r);
   const P = r.presets, names = Object.keys(P);
   const key = m => m ? m.join(':') : '';
   const label = m => { if (!m) return ''; const n = names.find(k => P[k].join(':') === m.join(':')); return n || ('직접 ' + m.join(':')); };
@@ -391,6 +414,7 @@ function diffView(r) {
 
 /* ==================== 시즌 ==================== */
 function seasonView(r) {
+  if (view === 'season') remember(r);
   const t = r.today;
   const cls = z => z.start <= t && t <= z.end ? 'now' : z.start > t ? 'next' : 'past';
   const label = { now: '진행 중', next: '예정', past: '지난 시즌' };
@@ -439,17 +463,37 @@ async function saveSeason(x, force, dlg) {
 }
 
 /* ==================== 학생 ==================== */
-let sq = '';
+let sq = '', STUDS = [];
+/* 한글 초성 검색: 'ㄱㅎㄹ' → 구혜린 */
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const cho = t => String(t).replace(/[가-힣]/g, ch => CHO[Math.floor((ch.charCodeAt(0) - 0xAC00) / 588)]);
+function studHit(s, q) {
+  if (!q) return true;
+  const qs = q.replace(/\s+/g, '');
+  if (/^[ㄱ-ㅎ]+$/.test(qs)) return cho(s.name).indexOf(qs) >= 0;
+  const hay = [s.name, s.cls, s.memo, s.codes.join(','), s.codes.map(c => NAME[c] || '').join(',')].join(' ');
+  return hay.indexOf(q) >= 0 || hay.replace(/\s+/g, '').indexOf(qs) >= 0;
+}
 function studView(list) {
-  const groups = ['재원', '휴원', '퇴원'];
-  const shown = list.filter(s => !sq || s.name.indexOf(sq) >= 0 || s.codes.join(',').indexOf(sq) >= 0);
-  $('main').innerHTML = `<section class="card"><div class="bar-h"><h2>학생</h2><button class="btn" id="add">+ 학생 등록</button></div>
+  STUDS = list; if (view === 'stud') remember(list);
+  /* 검색창은 한 번만 만들고 아래 명단만 다시 그림 → 한글 입력이 깨지지 않음 */
+  if (!$('sq') || !$('slist')) {
+    $('main').innerHTML = `<section class="card"><div class="bar-h"><h2>학생</h2><button class="btn" id="add">+ 학생 등록</button></div>
     <p class="lab">학생은 과목 코드와 이름으로 로그인해요. 방학 때 두 과목을 들으면 코드를 둘 다 고르세요. 휴원·퇴원으로 바꾸면 바로 로그인이 막혀요.</p>
-    <input class="f" id="sq" placeholder="이름이나 과목 코드로 찾기" value="${esc(sq)}">
-    ${groups.map(g => { const a = shown.filter(s => s.st === g); return a.length ? `<h3 style="margin:18px 0 4px;font-size:18px">${g} ${a.length}명</h3><div class="scroll"><table><tbody>${a.map(s => `<tr><td class="nm"><b>${esc(s.name)}</b><small>${esc(s.cls)} · 등록 ${esc(s.since > '0000' ? md(s.since) : '-')}${s.memo ? ' · ' + esc(s.memo) : ''}</small></td><td>${s.codes.map(c => `<span class="bd b-done" style="margin-right:3px">${c} ${esc(NAME[c])}</span>`).join('')}</td><td class="n"><button class="btn sm ghost" data-s="${s.row}">수정</button></td></tr>`).join('')}</tbody></table></div>` : ''; }).join('') || '<p class="msg">학생이 없어요.</p>'}</section>`;
-  $('sq').oninput = e => { sq = e.target.value.trim(); const p = e.target.selectionStart; studView(list); const i = $('sq'); i.focus(); i.setSelectionRange(p, p); };
-  $('add').onclick = () => studForm(null, list);
-  $('main').querySelectorAll('[data-s]').forEach(b => b.onclick = () => studForm(list.find(s => s.row === Number(b.dataset.s)), list));
+    <input class="f" id="sq" type="search" placeholder="이름·초성(ㄱㅎㄹ)·반·과목으로 찾기" value="${esc(sq)}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+    <div id="scount" class="note" style="margin-top:6px"></div><div id="slist"></div></section>`;
+    let t;
+    $('sq').addEventListener('input', e => { clearTimeout(t); const v = e.target.value; t = setTimeout(() => { sq = v.trim(); studList(); }, 120); });
+    $('add').onclick = () => studForm(null, STUDS);
+    $('slist').onclick = e => { const b = e.target.closest('[data-s]'); if (b) studForm(STUDS.find(s => s.row === Number(b.dataset.s)), STUDS); };
+  }
+  studList();
+}
+function studList() {
+  const groups = ['재원', '휴원', '퇴원'];
+  const shown = STUDS.filter(s => studHit(s, sq));
+  $('scount').textContent = sq ? `'${sq}' 검색 결과 ${shown.length}명` : `전체 ${STUDS.length}명`;
+  $('slist').innerHTML = groups.map(g => { const a = shown.filter(s => s.st === g); return a.length ? `<h3 style="margin:18px 0 4px;font-size:18px">${g} ${a.length}명</h3><div class="scroll"><table><tbody>${a.map(s => `<tr><td class="nm"><b>${esc(s.name)}</b><small>${esc(s.cls)} · 등록 ${esc(s.since > '0000' ? md(s.since) : '-')}${s.memo ? ' · ' + esc(s.memo) : ''}</small></td><td>${s.codes.map(c => `<span class="bd b-done" style="margin-right:3px">${c} ${esc(NAME[c])}</span>`).join('')}</td><td class="n"><button class="btn sm ghost" data-s="${s.row}">수정</button></td></tr>`).join('')}</tbody></table></div>` : ''; }).join('') || `<p class="msg">${sq ? '찾는 학생이 없어요.' : '학생이 없어요.'}</p>`;
 }
 function studForm(s, list) {
   const f = s || { name: '', codes: [], cls: '', st: '재원', memo: '' };
@@ -480,33 +524,49 @@ function studForm(s, list) {
 
 /* ==================== 문항 ==================== */
 let qData = null;
-function quesView(r) {
-  qData = r;
-  const cnt = st => r.list.filter(q => q.st === st).length;
-  const taOk = q => q.st === '초안' && q.ta && !q.ta.fix.length && q.ta.ok.length >= q.ta.need, taFix = q => q.st === '초안' && q.ta && q.ta.fix.length;
-  const FL = { '조교 통과': taOk, '수정 필요': taFix };
-  const list = r.list.filter(q => qFilter === '전체' || (FL[qFilter] ? FL[qFilter](q) : q.st === qFilter));
-  const nOk = r.list.filter(taOk).length;
-  $('main').innerHTML = `<section class="card"><div class="bar-h"><h2>문항 검토 · 추가</h2><button class="btn" id="add">+ 새 문항</button></div>
-    <p class="lab">'검토완료'이면서 <b>2022 개정 교육과정 성취기준 코드</b>가 있는 문항만 학생에게 나가요. 검토완료 문항의 문제·정답·해설을 고치면 다시 '초안'이 돼요.</p>
-    <div class="tog" id="qc">${COURSES.map(c => `<button data-c="${c[1]}" aria-pressed="${c[1] === qCourse}">${c[0]} ${c[1]}</button>`).join('')}</div>
-    <div class="tog" id="qf" style="margin-top:8px">${['초안', '조교 통과', '수정 필요', '검토완료', '보류', '사용중지', '전체'].map(x => `<button data-f="${x}" aria-pressed="${x === qFilter}">${x} ${x === '전체' ? r.list.length : FL[x] ? r.list.filter(FL[x]).length : cnt(x)}</button>`).join('')}</div>
-    ${nOk && (qFilter === '초안' || qFilter === '조교 통과') ? `<div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>조교가 통과시킨 문항 <b>${nOk}개</b>를 한 번에 검토완료로 바꿀 수 있어요.</span><button class="btn sm ok" id="taok">조교 통과 ${nOk}문항 승인</button></div>` : ''}
-    ${list.map(q => `<div class="item" id="q-${esc(q.id)}"><div class="hdr"><div><span class="bd st-${esc(q.st)}">${esc(q.st)}</span> <b>${esc(q.id || '(ID 대기)')}</b><span class="lv lv-${esc(q.lv)}">${esc(q.lv)}</span> <span class="note">${esc(q.u)}</span> ${q.std ? `<span class="bd std">${esc(q.std)}</span>` : '<span class="bd std no">성취기준 없음</span>'}</div><span class="note">${q.n ? `${q.n}회 · 정답률 ${q.acc}%` : '아직 안 풀림'}${q.zs.length ? ' · 시즌: ' + esc(q.zs.join(', ')) : ''}${q.on ? ' · 출제일 ' + esc(q.on) : ''}</span></div>${q.src ? `<div class="note">출처 · ${esc(q.src)}</div>` : ''}
+const QCHUNK = 40;
+const qItem = q => `<div class="item" id="q-${esc(q.id)}"><div class="hdr"><div><span class="bd st-${esc(q.st)}">${esc(q.st)}</span> <b>${esc(q.id || '(ID 대기)')}</b><span class="lv lv-${esc(q.lv)}">${esc(q.lv)}</span> <span class="note">${esc(q.u)}</span> ${q.std ? `<span class="bd std">${esc(q.std)}</span>` : '<span class="bd std no">성취기준 없음</span>'}</div><span class="note">${q.n ? `${q.n}회 · 정답률 ${q.acc}%` : '아직 안 풀림'}${q.zs.length ? ' · 시즌: ' + esc(q.zs.join(', ')) : ''}${q.on ? ' · 출제일 ' + esc(q.on) : ''}</span></div>${q.src ? `<div class="note">출처 · ${esc(q.src)}</div>` : ''}
       <div class="q" style="white-space:pre-line">${rich(q.s)}</div>${q.ch && q.ch.length ? `<ol class="note" style="margin:4px 0 4px 18px">${q.ch.map(c => `<li>${rich(c)}</li>`).join('')}</ol>` : ''}<div class="a">${q.ch && q.ch.length ? '객관식 · ' : ''}정답 <b>${esc(q.raw.split('|').map(x => x.trim()).join(' | '))}</b>${q.h ? ` <span class="note">· 답 형식: ${esc(q.h)}</span>` : ''}</div>
       <div class="e">${esc(q.e) || '<span style="color:var(--x)">해설 없음</span>'}</div>
       ${q.chk ? `<div class="chk ${q.chk.indexOf('⚠') === 0 ? 'w' : 'g'}">${esc(q.chk)}</div>` : ''}
       ${q.st === '보류' && q.by ? `<div class="chk w">📝 ${esc(q.by)}</div>` : ''}
       ${q.st === '초안' && q.ta ? taLine(q.ta) : ''}
-      <div class="acts">${q.st !== '검토완료' ? `<button class="btn sm ok" data-a="검토완료" data-r="${q.row}">✓ 검토완료</button>` : ''}${q.st !== '보류' ? `<button class="btn sm ghost" data-a="보류" data-r="${q.row}">보류</button>` : ''}<button class="btn sm ghost" data-ed="${q.row}">수정</button>${q.st !== '사용중지' ? `<button class="btn sm ghost" data-a="사용중지" data-r="${q.row}" style="color:var(--soft)">사용중지</button>` : ''}</div></div>`).join('') || `<p class="msg">${esc(qFilter)} 문항이 없어요.</p>`}
+      <div class="acts">${q.st !== '검토완료' ? `<button class="btn sm ok" data-a="검토완료" data-r="${q.row}">✓ 검토완료</button>` : ''}${q.st !== '보류' ? `<button class="btn sm ghost" data-a="보류" data-r="${q.row}">보류</button>` : ''}<button class="btn sm ghost" data-ed="${q.row}">수정</button>${q.st !== '사용중지' ? `<button class="btn sm ghost" data-a="사용중지" data-r="${q.row}" style="color:var(--soft)">사용중지</button>` : ''}</div></div>`;
+function quesView(r, focusId) {
+  qData = r; if (view === 'ques') remember(r);
+  const cnt = st => r.list.filter(q => q.st === st).length;
+  const taOk = q => q.st === '초안' && q.ta && !q.ta.fix.length && q.ta.ok.length >= q.ta.need, taFix = q => q.st === '초안' && q.ta && q.ta.fix.length;
+  const FL = { '조교 통과': taOk, '수정 필요': taFix };
+  const list = r.list.filter(q => qFilter === '전체' || (FL[qFilter] ? FL[qFilter](q) : q.st === qFilter));
+  const nOk = r.list.filter(taOk).length;
+  $('main').innerHTML = `<section class="card"><div class="bar-h"><h2>문항 검토 · 추가</h2><div style="display:flex;gap:6px"><button class="btn ghost" id="qre" title="시트를 직접 고쳤을 때">↻ 새로 읽기</button><button class="btn" id="add">+ 새 문항</button></div></div>
+    <p class="lab">'검토완료'이면서 <b>2022 개정 교육과정 성취기준 코드</b>가 있는 문항만 학생에게 나가요. 검토완료 문항의 문제·정답·해설을 고치면 다시 '초안'이 돼요.</p>
+    <div class="tog" id="qc">${COURSES.map(c => `<button data-c="${c[1]}" aria-pressed="${c[1] === qCourse}">${c[0]} ${c[1]}</button>`).join('')}</div>
+    <div class="tog" id="qf" style="margin-top:8px">${['초안', '조교 통과', '수정 필요', '검토완료', '보류', '사용중지', '전체'].map(x => `<button data-f="${x}" aria-pressed="${x === qFilter}">${x} ${x === '전체' ? r.list.length : FL[x] ? r.list.filter(FL[x]).length : cnt(x)}</button>`).join('')}</div>
+    ${nOk && (qFilter === '초안' || qFilter === '조교 통과') ? `<div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>조교가 통과시킨 문항 <b>${nOk}개</b>를 한 번에 검토완료로 바꿀 수 있어요.</span><button class="btn sm ok" id="taok">조교 통과 ${nOk}문항 승인</button></div>` : ''}
+    <div id="ql"></div>
   </section>`;
+  const ql = $('ql'); let shownN = 0;
+  const more = () => {
+    const fi = focusId ? list.findIndex(q => q.id === focusId) : -1;
+    const upto = Math.min(list.length, Math.max(shownN + QCHUNK, fi + 1));
+    const old = ql.querySelector('.qmore'); if (old) old.remove();
+    ql.insertAdjacentHTML('beforeend', list.slice(shownN, upto).map(qItem).join('') + (upto < list.length ? `<div class="qmore" style="text-align:center;margin-top:12px"><button class="btn ghost" data-more="1">더 보기 (남은 ${list.length - upto}문항)</button></div>` : ''));
+    shownN = upto;
+  };
+  if (list.length) more(); else ql.innerHTML = `<p class="msg">${esc(qFilter)} 문항이 없어요.</p>`;
+  ql.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.more) return more();
+    if (b.dataset.ed) return quesForm(r.list.find(q => q.row === Number(b.dataset.ed)), r);
+    if (b.dataset.a) {
+      try { const res = await call('adminSetQStatus', code, qCourse, Number(b.dataset.r), b.dataset.a); toast(b.dataset.a === '검토완료' ? '검토완료: 이제 학생에게 나가요.' : b.dataset.a + '로 바꿨어요.'); const y = window.scrollY; quesView(res); window.scrollTo({ top: y }); }
+      catch (er) { toast(er.message); }
+    }
+  };
+  $('qre').onclick = async () => { $('qre').disabled = true; try { const res = await call('adminQuestions', code, qCourse, true); toast('시트에서 새로 읽었어요.'); quesView(res); } catch (er) { toast(er.message); $('qre').disabled = false; } };
   $('main').querySelectorAll('#qc button').forEach(b => b.onclick = () => { qCourse = b.dataset.c; go('ques'); });
   $('main').querySelectorAll('#qf button').forEach(b => b.onclick = () => { qFilter = b.dataset.f; quesView(qData); });
-  $('main').querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
-    try { const res = await call('adminSetQStatus', code, qCourse, Number(b.dataset.r), b.dataset.a); toast(b.dataset.a === '검토완료' ? '검토완료: 이제 학생에게 나가요.' : b.dataset.a + '로 바꿨어요.'); quesView(res); }
-    catch (e) { toast(e.message); }
-  });
-  $('main').querySelectorAll('[data-ed]').forEach(b => b.onclick = () => quesForm(r.list.find(q => q.row === Number(b.dataset.ed)), r));
   $('add').onclick = () => quesForm(null, r);
   if ($('taok')) $('taok').onclick = async () => {
     if (!confirm(`조교 통과 ${nOk}문항을 검토완료로 바꿀까요? 바로 학생에게 나갈 수 있어요.`)) return;
@@ -557,6 +617,7 @@ function quesForm(q, r) {
 
 /* ==================== 조교 ==================== */
 function taView(r) {
+  if (view === 'ta') remember(r);
   const P = r.per;
   $('main').innerHTML = `<section class="card"><div class="bar-h"><h2>조교 검토</h2><button class="btn" id="tadd">+ 조교 추가</button></div>
     <p class="lab">조교는 아래 주소에서 <b>조교 코드</b>로 들어가 초안 문항을 정답을 보지 않고 먼저 풀어 본 뒤 '통과/수정 필요'를 남겨요. 조교 코드로는 학생 명단·기록·설정을 볼 수 없어요. 최종 검토완료는 선생님만 할 수 있어요.</p>
@@ -606,6 +667,7 @@ function taForm(t, r) {
 
 /* ==================== 신고 ==================== */
 function repView(list) {
+  if (view === 'rep') remember(list);
   if (D) D.reports = list;
   $('main').innerHTML = `<section class="card"><h2>학생 오류 신고</h2><p class="lab">확인하고 고쳤으면 '처리 완료'를 누르세요. 정답을 추가했다면 시트 메뉴 [정답 수정 후 다시 채점]으로 지난 기록도 고칠 수 있어요.</p>
     <div class="box" id="sp" style="margin:0 0 12px"></div>
@@ -616,7 +678,7 @@ function repView(list) {
   $('main').querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { try { const l = await call('adminResolve', code, Number(b.dataset.d), ''); toast('처리 완료로 표시했어요.'); repView(l); nav(); } catch (e) { toast(e.message); } });
   $('main').querySelectorAll('[data-o]').forEach(b => b.onclick = async () => {
     const [c, id] = b.dataset.o.split('|'); qCourse = c; qFilter = '전체'; view = 'ques'; nav();
-    try { const r = await call('adminQuestions', code, qCourse); quesView(r); const el = document.getElementById('q-' + id); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('now'); } } catch (e) { fail(e); }
+    try { const hit = CACHE[ckey('ques')] && CACHE[ckey('ques')].data; const r = hit || await fetchView('ques'); if (view !== 'ques') return; quesView(r, id); const el = document.getElementById('q-' + id); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('now'); } } catch (e) { fail(e); }
   });
 }
 
